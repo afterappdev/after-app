@@ -26,6 +26,7 @@ import {
   parseCoord,
 } from '../common/utils/geo';
 import { inferMediaType } from '../common/utils/media-type';
+import { resolveProfileGeoUpdate } from './venue-profile-geo';
 import { AuthUser } from '../common/decorators/current-user.decorator';
 import { assertUserAccountActive } from '../common/account/account-eligibility';
 import {
@@ -657,6 +658,8 @@ export class VenuesService {
       category: string | null;
       city: string;
       state: string;
+      lat: number | null;
+      lng: number | null;
       contacts: Prisma.JsonValue;
       logoUrl: string | null;
       coverUrl: string | null;
@@ -718,28 +721,24 @@ export class VenuesService {
         : null;
     }
 
-    if (isValidLatLng({ lat: requestedLat, lng: requestedLng })) {
-      updateData.lat = requestedLat;
-      updateData.lng = requestedLng;
-    } else {
-      const locationChanged =
-        contactsStreetAddress(nextContacts) !==
-          contactsStreetAddress(venue.contacts) ||
-        (data.city !== undefined && data.city.trim() !== venue.city.trim()) ||
-        (data.state !== undefined && data.state.trim() !== venue.state.trim());
-
-      if (locationChanged) {
-        const point = await geocodeVenueProfile({
-          address: contactsStreetAddress(nextContacts),
-          city: nextCity,
-          state: nextState,
-        });
-        if (point) {
-          updateData.lat = point.lat;
-          updateData.lng = point.lng;
-        }
-      }
+    const geo = await resolveProfileGeoUpdate(
+      {
+        lat: venue.lat,
+        lng: venue.lng,
+        city: venue.city,
+        state: venue.state,
+        contacts: venue.contacts,
+      },
+      { lat: requestedLat, lng: requestedLng, city: data.city, state: data.state },
+      nextContacts,
+    );
+    if (geo.lat !== undefined) {
+      updateData.lat = geo.lat;
     }
+    if (geo.lng !== undefined) {
+      updateData.lng = geo.lng;
+    }
+    const geoGeocodeFailed = geo.geoGeocodeFailed === true;
 
     const updated = await this.prisma.venue.update({
       where: { id: venueId },
@@ -781,7 +780,10 @@ export class VenuesService {
       await this.mediaCleanup.deleteStoredUploads(stale);
     }
 
-    return omitVenueDocument(updated);
+    return {
+      ...omitVenueDocument(updated),
+      ...(geoGeocodeFailed ? { geoGeocodeFailed: true as const } : {}),
+    };
   }
 
   /**

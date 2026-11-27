@@ -1,8 +1,11 @@
 import {
+  IsNumber,
   IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 export class CreateAdminStandardVenueDto {
@@ -37,4 +40,16 @@ export class CreateAdminStandardVenueDto {
   @IsString()
   @MaxLength(2048)
   menuUrl?: string | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  lat?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  lng?: number;
 }

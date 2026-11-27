@@ -332,17 +332,18 @@ describe('VenuesService geolocation', () => {
       expect(payload.lng).toBe(point.lng);
     });
 
-    it('preserves saved lat/lng when address changes but geocoding fails', async () => {
+    it('limpa lat/lng quando endereço muda e geocoding falha', async () => {
       geocodeVenueProfileMock.mockResolvedValue(null);
 
-      await service.updateOwned(OWNER_ID, VENUE_ID, {
+      const result = await service.updateOwned(OWNER_ID, VENUE_ID, {
         contacts: { address: 'Endereço inexistente 99999' },
       });
 
       expect(geocodeVenueProfileMock).toHaveBeenCalledTimes(1);
       const payload = prisma.venue.update.mock.calls[0][0].data;
-      expect(payload.lat).toBeUndefined();
-      expect(payload.lng).toBeUndefined();
+      expect(payload.lat).toBeNull();
+      expect(payload.lng).toBeNull();
+      expect('geoGeocodeFailed' in result && result.geoGeocodeFailed).toBe(true);
     });
 
     it('saves manual lat/lng without geocoding', async () => {
