@@ -27,6 +27,7 @@ import { AdminVenueProfileController } from './venues/admin-venue-profile.contro
 import { AdminVenueProfileService } from './venues/admin-venue-profile.service';
 import { AdminStandardVenueController } from './venues/admin-standard-venue.controller';
 import { AdminStandardVenueService } from './venues/admin-standard-venue.service';
+import { AdminVenueGeocodeController } from './venues/admin-venue-geocode.controller';
 import { VenuesModule } from '../venues/venues.module';
 
 @Module({
@@ -52,6 +53,7 @@ import { VenuesModule } from '../venues/venues.module';
     AdminEventoController,
     AdminVenueProfileController,
     AdminStandardVenueController,
+    AdminVenueGeocodeController,
   ],
   providers: [
     RolesGuard,

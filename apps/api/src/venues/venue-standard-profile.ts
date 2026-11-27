@@ -1,10 +1,22 @@
 import { StandardProfileStatus, VenueProfileKind } from '@prisma/client';
 import { contactsStreetAddress } from '../common/utils/geo';
+import { DAY_KEYS } from '../common/utils/hours';
 import {
   listVenuePublicationProfileGaps,
   venueHasValidHoursInterval,
+  venueDayHoursState,
   type VenuePublicationFields,
 } from './venue-publication';
+
+const WEEKDAY_LABELS: Record<(typeof DAY_KEYS)[number], string> = {
+  mon: 'Segunda',
+  tue: 'Terça',
+  wed: 'Quarta',
+  thu: 'Quinta',
+  fri: 'Sexta',
+  sat: 'Sábado',
+  sun: 'Domingo',
+};
 
 export const AFTER_STANDARD_OWNER_USER_ID = 'after_standard_venue_owner';
 export const AFTER_STANDARD_OWNER_EMAIL =
@@ -78,6 +90,21 @@ export function standardProfileReadyToPublish(
   >,
 ): boolean {
   return listStandardProfilePublicationGaps(venue).length === 0;
+}
+
+/** Dias ausentes ou inválidos (fechado explícito não entra). Não bloqueia publicação legada. */
+export function listStandardHoursWeekGaps(hoursJson: unknown): string[] {
+  const gaps: string[] = [];
+  for (const key of DAY_KEYS) {
+    const state = venueDayHoursState(hoursJson, key);
+    const label = WEEKDAY_LABELS[key];
+    if (state === 'missing') {
+      gaps.push(`${label}: horário não informado`);
+    } else if (state === 'invalid') {
+      gaps.push(`${label}: horário inválido ou incompleto`);
+    }
+  }
+  return gaps;
 }
 
 /** Discovery (search/browse): standard must be published; complete keeps full checklist. */
