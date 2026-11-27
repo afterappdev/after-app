@@ -1,6 +1,13 @@
-type GeoPoint = { lat: number; lng: number };
+import {
+  assessNominatimResults,
+  type GeocodeAssessment,
+  type NominatimHit,
+} from './geo-quality';
+
+export type GeoPoint = { lat: number; lng: number };
 
 const geoCache = new Map<string, GeoPoint | null>();
+const nominatimRawCache = new Map<string, NominatimHit[]>();
 
 export function parseCoord(value?: string): number | null {
   if (value == null || value.trim() === '') return null;
@@ -43,17 +50,21 @@ export function haversineKm(
   return earthKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-async function nominatimSearch(cacheKey: string, query: string): Promise<GeoPoint | null> {
-  const key = cacheKey.trim().toLowerCase();
-  if (!key) return null;
-  if (geoCache.has(key)) {
-    return geoCache.get(key) ?? null;
+async function nominatimSearchRaw(
+  cacheKey: string,
+  query: string,
+  limit = 2,
+): Promise<NominatimHit[]> {
+  const key = `${cacheKey.trim().toLowerCase()}#${limit}`;
+  if (nominatimRawCache.has(key)) {
+    return nominatimRawCache.get(key) ?? [];
   }
 
   const url = new URL('https://nominatim.openstreetmap.org/search');
   url.searchParams.set('q', query);
   url.searchParams.set('format', 'json');
-  url.searchParams.set('limit', '1');
+  url.searchParams.set('addressdetails', '1');
+  url.searchParams.set('limit', String(limit));
 
   try {
     const res = await fetch(url, {
@@ -63,18 +74,52 @@ async function nominatimSearch(cacheKey: string, query: string): Promise<GeoPoin
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) {
-      return null;
+      return [];
     }
-    const data = (await res.json()) as Array<{ lat?: string; lon?: string }>;
-    const first = data[0];
-    const lat = first?.lat != null ? Number(first.lat) : NaN;
-    const lng = first?.lon != null ? Number(first.lon) : NaN;
-    const point = isValidLatLng({ lat, lng }) ? { lat, lng } : null;
-    geoCache.set(key, point);
-    return point;
+    const data = (await res.json()) as NominatimHit[];
+    nominatimRawCache.set(key, data);
+    return data;
   } catch {
-    return null;
+    return [];
   }
+}
+
+async function nominatimSearch(cacheKey: string, query: string): Promise<GeoPoint | null> {
+  const key = cacheKey.trim().toLowerCase();
+  if (!key) return null;
+  if (geoCache.has(key)) {
+    return geoCache.get(key) ?? null;
+  }
+
+  const data = await nominatimSearchRaw(cacheKey, query, 1);
+  const first = data[0];
+  const lat = first?.lat != null ? Number(first.lat) : NaN;
+  const lng = first?.lon != null ? Number(first.lon) : NaN;
+  const point = isValidLatLng({ lat, lng }) ? { lat, lng } : null;
+  geoCache.set(key, point);
+  return point;
+}
+
+export async function geocodeVenueProfileAssessed(input: {
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+}): Promise<GeocodeAssessment> {
+  const query = venueProfileGeoQuery(input);
+  if (!query) {
+    return { point: null, precision: 'failed', status: 'failed' };
+  }
+  const cacheKey = `venue-assessed:${query}`;
+  const hits = await nominatimSearchRaw(cacheKey, query, 2);
+  const assessed = assessNominatimResults(hits, {
+    city: input.city ?? '',
+    state: input.state ?? '',
+    address: input.address,
+  });
+  if (assessed.point) {
+    geoCache.set(cacheKey.toLowerCase(), assessed.point);
+  }
+  return assessed;
 }
 
 export async function geocodeCity(city: string): Promise<GeoPoint | null> {
@@ -116,9 +161,8 @@ export async function geocodeVenueProfile(input: {
   city?: string | null;
   state?: string | null;
 }): Promise<GeoPoint | null> {
-  const query = venueProfileGeoQuery(input);
-  if (!query) return null;
-  return geocodePlace(query);
+  const assessed = await geocodeVenueProfileAssessed(input);
+  return assessed.status === 'approved' ? assessed.point : null;
 }
 
 /** Stored coordinates, or geocode from profile address when missing. */

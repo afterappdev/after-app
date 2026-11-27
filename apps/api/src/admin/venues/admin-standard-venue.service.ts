@@ -18,6 +18,7 @@ import {
 import { CreateAdminStandardVenueDto } from './admin-standard-venue.dto';
 import { assertAdminStandardVenueCreateAllowed } from '../../venues/venue-registration-dedupe';
 import { contactsStreetAddress, isValidLatLng } from '../../common/utils/geo';
+import { isUsableStoredCoord } from '../../common/utils/geo-quality';
 import {
   geocodeProfileWhenMissing,
   profileGeoPending,
@@ -48,7 +49,16 @@ export class AdminStandardVenueService {
         updatedAt: true,
       },
     });
-    return rows.map((venue) => this.present(venue));
+    return rows.map((venue) => ({
+      ...venue,
+      missingForPublish: listStandardProfilePublicationGaps(venue),
+      hoursWeekGaps: listStandardHoursWeekGaps(venue.hoursJson),
+      geoPending: profileGeoPending({
+        lat: venue.lat,
+        lng: venue.lng,
+        contacts: venue.contacts,
+      }),
+    }));
   }
 
   async create(dto: CreateAdminStandardVenueDto) {
@@ -92,7 +102,7 @@ export class AdminStandardVenueService {
         menuUrl: dto.menuUrl ?? null,
         contacts: dto.contacts ?? {},
         hoursJson: dto.hoursJson ?? {},
-        ...(isValidLatLng({ lat: dto.lat, lng: dto.lng })
+        ...(isUsableStoredCoord({ lat: dto.lat, lng: dto.lng })
           ? { lat: dto.lat, lng: dto.lng }
           : {}),
       },
@@ -137,7 +147,7 @@ export class AdminStandardVenueService {
       });
     }
 
-    const hasCoords = isValidLatLng({
+    const hasCoords = isUsableStoredCoord({
       lat: venue.lat ?? undefined,
       lng: venue.lng ?? undefined,
     });
