@@ -4,7 +4,14 @@ export const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as con
 
 export type DayKey = (typeof DAY_KEYS)[number];
 
-type DayHours = { open?: string; close?: string; closed?: boolean };
+type HoursPeriod = { open?: string; close?: string };
+
+export type DayHours = {
+  open?: string;
+  close?: string;
+  closed?: boolean;
+  periods?: HoursPeriod[];
+};
 
 const WEEKDAY_SHORT: Record<string, DayKey> = {
   sun: 'sun',
@@ -61,19 +68,112 @@ export function previousDayKey(key: DayKey): DayKey {
   return DAY_KEYS[(index + 6) % 7];
 }
 
+type Interval = { open: number; close: number };
+
+function parseHm(value: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  return h * 60 + min;
+}
+
+export function parseWallClockHm(value: string): number | null {
+  return parseHm(value);
+}
+
+function intervalsForDay(day: DayHours): Interval[] | null | 'closed' {
+  if (day.closed === true) {
+    return 'closed';
+  }
+
+  const periods = day.periods;
+  if (Array.isArray(periods) && periods.length > 0) {
+    const out: Interval[] = [];
+    for (const period of periods) {
+      const open = parseHm(period.open ?? '');
+      const close = parseHm(period.close ?? '');
+      if (open === null || close === null) continue;
+      if (open === close) continue;
+      out.push({ open, close });
+    }
+    return out.length > 0 ? out : null;
+  }
+
+  if (!day.open || !day.close) {
+    return null;
+  }
+
+  const open = parseHm(day.open);
+  const close = parseHm(day.close);
+  if (open === null || close === null) {
+    return null;
+  }
+  if (open === close) {
+    return 'closed';
+  }
+  return [{ open, close }];
+}
+
+function isOpenInInterval(current: number, open: number, close: number): boolean {
+  if (close < open) {
+    return current >= open || current < close;
+  }
+  return current >= open && current < close;
+}
+
+function isOpenInIntervals(
+  intervals: Interval[],
+  currentMinutes: number,
+): boolean {
+  return intervals.some((slot) =>
+    isOpenInInterval(currentMinutes, slot.open, slot.close),
+  );
+}
+
+function isOpenFromPreviousOvernight(
+  previous: DayHours | undefined,
+  currentMinutes: number,
+): boolean {
+  if (!previous) {
+    return false;
+  }
+  const parsed = intervalsForDay(previous);
+  if (parsed === 'closed' || parsed === null) {
+    return false;
+  }
+  return parsed.some(
+    (slot) => slot.close < slot.open && currentMinutes < slot.close,
+  );
+}
+
+function isOpenOnCalendarDay(
+  day: DayHours,
+  currentMinutes: number,
+): boolean | null {
+  const parsed = intervalsForDay(day);
+  if (parsed === 'closed') {
+    return false;
+  }
+  if (parsed === null) {
+    return null;
+  }
+  return isOpenInIntervals(parsed, currentMinutes);
+}
+
 /**
- * hoursJson example:
- * {
- *   "mon": { "open": "10:00", "close": "22:00" },
- *   "tue": { "open": "10:00", "close": "22:00" },
- *   "sun": { "closed": true }
- * }
+ * hoursJson example (legado):
+ * { "mon": { "open": "10:00", "close": "22:00" }, "sun": { "closed": true } }
+ *
+ * Perfis padrão (split):
+ * { "mon": { "closed": false, "periods": [{ "open": "11:30", "close": "15:00" }] } }
  */
 export function computeIsOpen(
   hoursJson: unknown,
   now: Date = new Date(),
 ): boolean | null {
-  if (!hoursJson || typeof hoursJson !== 'object') {
+  if (!hoursJson || typeof hoursJson !== 'object' || Array.isArray(hoursJson)) {
     return null;
   }
 
@@ -86,65 +186,8 @@ export function computeIsOpen(
   }
 
   const day = map[wall.weekday];
-  if (!day) {
+  if (!day || typeof day !== 'object') {
     return null;
   }
   return isOpenOnCalendarDay(day, current);
-}
-
-function isOpenFromPreviousOvernight(
-  previous: DayHours | undefined,
-  currentMinutes: number,
-): boolean {
-  if (!previous || previous.closed) {
-    return false;
-  }
-  if (!previous.open || !previous.close) {
-    return false;
-  }
-  const open = parseHm(previous.open);
-  const close = parseHm(previous.close);
-  if (open === null || close === null) {
-    return false;
-  }
-  if (close >= open) {
-    return false;
-  }
-  return currentMinutes < close;
-}
-
-function isOpenOnCalendarDay(
-  day: DayHours,
-  currentMinutes: number,
-): boolean | null {
-  if (day.closed) {
-    return false;
-  }
-  if (!day.open || !day.close) {
-    return null;
-  }
-
-  const open = parseHm(day.open);
-  const close = parseHm(day.close);
-  if (open === null || close === null) {
-    return null;
-  }
-
-  if (close < open) {
-    return currentMinutes >= open;
-  }
-  return currentMinutes >= open && currentMinutes < close;
-}
-
-export function parseWallClockHm(value: string): number | null {
-  return parseHm(value);
-}
-
-function parseHm(value: string): number | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = Number(m[2]);
-  if (h > 23 || min > 59) return null;
-  return h * 60 + min;
 }

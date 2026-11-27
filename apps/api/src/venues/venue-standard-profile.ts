@@ -9,13 +9,13 @@ import {
 } from './venue-publication';
 
 const WEEKDAY_LABELS: Record<(typeof DAY_KEYS)[number], string> = {
-  mon: 'Segunda',
-  tue: 'Terça',
-  wed: 'Quarta',
-  thu: 'Quinta',
-  fri: 'Sexta',
-  sat: 'Sábado',
-  sun: 'Domingo',
+  sun: 'domingo',
+  mon: 'segunda-feira',
+  tue: 'terça-feira',
+  wed: 'quarta-feira',
+  thu: 'quinta-feira',
+  fri: 'sexta-feira',
+  sat: 'sábado',
 };
 
 export const AFTER_STANDARD_OWNER_USER_ID = 'after_standard_venue_owner';
