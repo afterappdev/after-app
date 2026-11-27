@@ -240,6 +240,16 @@ class _StandardProfileEditScreenState extends State<StandardProfileEditScreen> {
                           ),
                         ),
                       ),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: Text(
+                          '© OpenStreetMap contributors',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AdminTheme.muted,
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       Row(
                         children: [

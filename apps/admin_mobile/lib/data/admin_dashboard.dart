@@ -140,15 +140,19 @@ class StoreDownloadSide {
   const StoreDownloadSide({
     required this.total,
     required this.available,
+    this.lastDataDate,
   });
 
   final int? total;
   final bool available;
+  final String? lastDataDate;
 
   factory StoreDownloadSide.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['lastDataDate']?.toString().trim();
     return StoreDownloadSide(
       total: json['total'] == null ? null : asInt(json['total']),
       available: json['available'] == true,
+      lastDataDate: rawDate != null && rawDate.isNotEmpty ? rawDate : null,
     );
   }
 

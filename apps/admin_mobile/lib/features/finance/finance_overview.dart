@@ -7,7 +7,6 @@ import '../../core/theme/admin_theme.dart';
 import '../../core/widgets/admin_layout.dart';
 import '../../core/widgets/status_body.dart';
 import '../../data/admin_finance.dart';
-import '../sales/sales_overview.dart' show yearMonthLabelPt;
 import 'finance_controller.dart';
 
 Color financeCategoryColor(AdminFinanceCategory category) {

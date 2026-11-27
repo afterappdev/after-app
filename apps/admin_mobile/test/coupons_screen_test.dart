@@ -25,8 +25,12 @@ class _CouponApi extends FakeAdminApi {
   @override
   Future<AdminCoupon> createCoupon({
     required String code,
-    required int creditAmount,
+    required AdminCouponKind kind,
+    int? creditAmount,
     AdminCouponCreditKind creditKind = AdminCouponCreditKind.common,
+    AdminPurchaseDiscountType? discountType,
+    int? discountPercent,
+    double? discountAmountBrl,
     bool active = true,
     String? startsAt,
     String? expiresAt,
@@ -35,12 +39,13 @@ class _CouponApi extends FakeAdminApi {
   }) async {
     creates += 1;
     lastCreditKind = creditKind;
-    if (creditAmount <= 0) {
+    if ((creditAmount ?? 0) <= 0) {
       throw Exception('inválido');
     }
     return AdminCoupon(
       id: 'c1',
       code: code.toUpperCase(),
+      kind: kind,
       creditAmount: creditAmount,
       creditKind: creditKind,
       active: active,
@@ -59,6 +64,7 @@ void main() {
           AdminCoupon(
             id: 'c1',
             code: 'AFTER2',
+            kind: AdminCouponKind.creditGrant,
             creditAmount: 2,
             active: true,
             maxRedemptionsPerVenue: 1,

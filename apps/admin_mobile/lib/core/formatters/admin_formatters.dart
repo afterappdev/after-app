@@ -95,6 +95,29 @@ String monthAbbrevFromYearMonth(String yearMonth) {
   return _monthNames[month - 1];
 }
 
+/// API store-metrics `lastDataDate` (YYYY-MM-DD).
+String formatIsoDateYmd(String? ymd) {
+  final raw = ymd?.trim();
+  if (raw == null || raw.isEmpty) return '—';
+  final parts = raw.split('-');
+  if (parts.length < 3) return raw;
+  final year = parts[0];
+  final month = int.tryParse(parts[1]) ?? 0;
+  final day = parts[2];
+  if (month < 1 || month > 12) return raw;
+  return '$day ${_monthNames[month - 1]} $year';
+}
+
+/// Rótulo curto para filtros `YYYY-MM` (ex.: "Set/2026").
+String yearMonthLabelPt(String yearMonth) {
+  final parts = yearMonth.split('-');
+  if (parts.length < 2) return yearMonth;
+  final year = parts[0];
+  final month = int.tryParse(parts[1]) ?? 0;
+  if (month < 1 || month > 12) return yearMonth;
+  return '${_monthNames[month - 1]}/$year';
+}
+
 String reportStatusLabel(String? status) {
   switch ((status ?? '').trim().toUpperCase()) {
     case 'PENDING':

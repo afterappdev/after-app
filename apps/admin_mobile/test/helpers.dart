@@ -254,8 +254,12 @@ class FakeAdminApi implements AdminApi {
   @override
   Future<AdminCoupon> createCoupon({
     required String code,
-    required int creditAmount,
+    required AdminCouponKind kind,
+    int? creditAmount,
     AdminCouponCreditKind creditKind = AdminCouponCreditKind.common,
+    AdminPurchaseDiscountType? discountType,
+    int? discountPercent,
+    double? discountAmountBrl,
     bool active = true,
     String? startsAt,
     String? expiresAt,
@@ -418,7 +422,14 @@ AdminDashboard sampleDashboard({
       topVenueCategories: const [
         RankedCategory(category: 'Bar', count: 5),
       ],
+      topCitiesRegistered: const [
+        RankedCity(city: 'São José do Rio Preto', state: 'SP', count: 26),
+      ],
+      topVenueCategoriesRegistered: const [
+        RankedCategory(category: 'Bar', count: 8),
+      ],
       reportsCreated: 3,
+      reportsPending: 1,
     ),
   );
 }
