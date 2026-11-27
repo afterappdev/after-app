@@ -5,7 +5,11 @@ import {
 } from '@nestjs/common';
 import { MediaType, PhotoKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { listStandardProfilePublicationGaps } from '../../venues/venue-standard-profile';
+import {
+  listStandardHoursWeekGaps,
+  listStandardProfilePublicationGaps,
+} from '../../venues/venue-standard-profile';
+import { profileGeoPending } from '../../venues/venue-profile-geo';
 import { listVenuePublicationProfileGaps } from '../../venues/venue-publication';
 import { VenueProfileKind } from '@prisma/client';
 import {
@@ -25,6 +29,8 @@ const PROFILE_SELECT = {
   logoUrl: true,
   coverUrl: true,
   menuUrl: true,
+  lat: true,
+  lng: true,
   contacts: true,
   hoursJson: true,
   photos: {
@@ -62,8 +68,17 @@ export class AdminVenueProfileService {
     if (!venue) {
       throw new NotFoundException('Estabelecimento não encontrado');
     }
-    await this.venues.persistPublicProfile(venue, this.patchFrom(dto));
-    return this.get(venueId);
+    const saved = await this.venues.persistPublicProfile(
+      venue,
+      this.patchFrom(dto),
+    );
+    const profile = await this.get(venueId);
+    const geoGeocodeFailed =
+      'geoGeocodeFailed' in saved && saved.geoGeocodeFailed === true;
+    return {
+      ...profile,
+      ...(geoGeocodeFailed ? { geoGeocodeFailed: true as const } : {}),
+    };
   }
 
   addPhoto(
@@ -116,6 +131,8 @@ export class AdminVenueProfileService {
     if (dto.contacts !== undefined) patch.contacts = dto.contacts;
     if (dto.hoursJson !== undefined) patch.hoursJson = dto.hoursJson;
     if (dto.menuUrl !== undefined) patch.menuUrl = dto.menuUrl;
+    if (dto.lat !== undefined) patch.lat = dto.lat;
+    if (dto.lng !== undefined) patch.lng = dto.lng;
     return patch;
   }
 
@@ -137,10 +154,21 @@ export class AdminVenueProfileService {
       logoUrl: venue.logoUrl,
       coverUrl: venue.coverUrl,
       menuUrl: venue.menuUrl,
+      lat: venue.lat,
+      lng: venue.lng,
       contacts: venue.contacts ?? {},
       hoursJson: venue.hoursJson ?? {},
       photos: venue.photos,
       missingForProfile: gaps,
+      hoursWeekGaps:
+        venue.profileKind === VenueProfileKind.STANDARD
+          ? listStandardHoursWeekGaps(venue.hoursJson)
+          : [],
+      geoPending: profileGeoPending({
+        lat: venue.lat,
+        lng: venue.lng,
+        contacts: venue.contacts,
+      }),
     };
   }
 }

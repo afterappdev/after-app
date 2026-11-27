@@ -11,15 +11,17 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   AFTER_STANDARD_OWNER_USER_ID,
+  listStandardHoursWeekGaps,
   listStandardProfilePublicationGaps,
   standardProfileReadyToPublish,
 } from '../../venues/venue-standard-profile';
 import { CreateAdminStandardVenueDto } from './admin-standard-venue.dto';
 import { assertAdminStandardVenueCreateAllowed } from '../../venues/venue-registration-dedupe';
+import { contactsStreetAddress, isValidLatLng } from '../../common/utils/geo';
 import {
-  contactsStreetAddress,
-  geocodeVenueProfile,
-} from '../../common/utils/geo';
+  geocodeProfileWhenMissing,
+  profileGeoPending,
+} from '../../venues/venue-profile-geo';
 
 @Injectable()
 export class AdminStandardVenueService {
@@ -36,6 +38,8 @@ export class AdminStandardVenueService {
         state: true,
         category: true,
         logoUrl: true,
+        lat: true,
+        lng: true,
         contacts: true,
         hoursJson: true,
         standardProfileStatus: true,
@@ -44,10 +48,7 @@ export class AdminStandardVenueService {
         updatedAt: true,
       },
     });
-    return rows.map((venue) => ({
-      ...venue,
-      missingForPublish: listStandardProfilePublicationGaps(venue),
-    }));
+    return rows.map((venue) => this.present(venue));
   }
 
   async create(dto: CreateAdminStandardVenueDto) {
@@ -77,7 +78,7 @@ export class AdminStandardVenueService {
       state: dto.state,
       address,
     });
-    return this.prisma.venue.create({
+    const created = await this.prisma.venue.create({
       data: {
         ownerUserId: AFTER_STANDARD_OWNER_USER_ID,
         profileKind: VenueProfileKind.STANDARD,
@@ -91,8 +92,36 @@ export class AdminStandardVenueService {
         menuUrl: dto.menuUrl ?? null,
         contacts: dto.contacts ?? {},
         hoursJson: dto.hoursJson ?? {},
+        ...(isValidLatLng({ lat: dto.lat, lng: dto.lng })
+          ? { lat: dto.lat, lng: dto.lng }
+          : {}),
       },
       select: this.detailSelect(),
+    });
+
+    const point =
+      created.lat != null && created.lng != null
+        ? null
+        : await geocodeProfileWhenMissing({
+            lat: created.lat,
+            lng: created.lng,
+            city: created.city,
+            state: created.state,
+            contacts: created.contacts,
+          });
+
+    if (point) {
+      const withGeo = await this.prisma.venue.update({
+        where: { id: created.id },
+        data: { lat: point.lat, lng: point.lng },
+        select: this.detailSelect(),
+      });
+      return this.present(withGeo, { geoGeocodeAttempted: true });
+    }
+
+    return this.present(created, {
+      geoGeocodeAttempted: true,
+      geoGeocodeFailed: profileGeoPending(created),
     });
   }
 
@@ -107,11 +136,21 @@ export class AdminStandardVenueService {
         missingForPublish: listStandardProfilePublicationGaps(venue),
       });
     }
-    const point = await geocodeVenueProfile({
-      address: contactsStreetAddress(venue.contacts),
-      city: venue.city,
-      state: venue.state,
+
+    const hasCoords = isValidLatLng({
+      lat: venue.lat ?? undefined,
+      lng: venue.lng ?? undefined,
     });
+    const point = hasCoords
+      ? null
+      : await geocodeProfileWhenMissing({
+          lat: venue.lat,
+          lng: venue.lng,
+          city: venue.city,
+          state: venue.state,
+          contacts: venue.contacts,
+        });
+
     const updated = await this.prisma.venue.update({
       where: { id: venueId },
       data: {
@@ -122,7 +161,11 @@ export class AdminStandardVenueService {
       },
       select: this.detailSelect(),
     });
-    return this.present(updated);
+
+    return this.present(updated, {
+      geoGeocodeAttempted: !hasCoords,
+      geoGeocodeFailed: !hasCoords && !point,
+    });
   }
 
   async unpublish(venueId: string) {
@@ -183,6 +226,8 @@ export class AdminStandardVenueService {
       logoUrl: true,
       coverUrl: true,
       menuUrl: true,
+      lat: true,
+      lng: true,
       contacts: true,
       hoursJson: true,
       profileKind: true,
@@ -196,10 +241,15 @@ export class AdminStandardVenueService {
 
   private present(
     venue: NonNullable<Awaited<ReturnType<typeof this.requireStandard>>>,
+    flags?: { geoGeocodeAttempted?: boolean; geoGeocodeFailed?: boolean },
   ) {
     return {
       ...venue,
       missingForPublish: listStandardProfilePublicationGaps(venue),
+      hoursWeekGaps: listStandardHoursWeekGaps(venue.hoursJson),
+      geoPending: profileGeoPending(venue),
+      ...(flags?.geoGeocodeAttempted ? { geoGeocodeAttempted: true } : {}),
+      ...(flags?.geoGeocodeFailed ? { geoGeocodeFailed: true } : {}),
     };
   }
 }

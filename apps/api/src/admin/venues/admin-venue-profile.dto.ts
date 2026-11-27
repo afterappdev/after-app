@@ -1,10 +1,13 @@
 import { MediaType, PhotoKind } from '@prisma/client';
 import {
   IsEnum,
+  IsNumber,
   IsOptional,
   IsString,
   IsUrl,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 export class UpdateAdminVenueProfileDto {
@@ -48,6 +51,18 @@ export class UpdateAdminVenueProfileDto {
   @IsString()
   @MaxLength(2048)
   menuUrl?: string | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  lat?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  lng?: number;
 }
 
 export class AddAdminVenuePhotoDto {
