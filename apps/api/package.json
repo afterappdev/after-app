@@ -25,7 +25,8 @@
     "prisma:studio": "prisma studio",
     "prisma:seed": "ts-node --transpile-only prisma/seed.ts",
     "admin:create": "ts-node --transpile-only prisma/create-admin.ts",
-    "backfill:standard-geo": "ts-node --transpile-only scripts/standard-venue-geo-backfill.ts"
+    "backfill:standard-geo": "ts-node --transpile-only scripts/standard-venue-geo-backfill.ts",
+    "backfill:standard-geo:prod-dry-run": "ts-node --transpile-only scripts/standard-venue-geo-dry-run-prod-readonly.ts"
   },
   "prisma": {
     "seed": "ts-node --transpile-only prisma/seed.ts"

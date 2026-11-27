@@ -3,6 +3,7 @@ import {
   geocodeVenueProfile,
   isValidLatLng,
 } from '../common/utils/geo';
+import { isUsableStoredCoord } from '../common/utils/geo-quality';
 
 export type ProfileGeoSnapshot = {
   lat: number | null;
@@ -30,7 +31,7 @@ export function profileGeoPending(
   venue: Pick<ProfileGeoSnapshot, 'lat' | 'lng' | 'contacts'>,
 ): boolean {
   if (
-    isValidLatLng({
+    isUsableStoredCoord({
       lat: venue.lat ?? undefined,
       lng: venue.lng ?? undefined,
     })
@@ -62,7 +63,7 @@ export async function resolveProfileGeoUpdate(
   patch: ProfileGeoPatch,
   nextContacts: unknown,
 ): Promise<ResolvedProfileGeo> {
-  if (isValidLatLng({ lat: patch.lat, lng: patch.lng })) {
+  if (isUsableStoredCoord({ lat: patch.lat, lng: patch.lng })) {
     return { lat: patch.lat!, lng: patch.lng! };
   }
 
@@ -90,7 +91,7 @@ export async function geocodeProfileWhenMissing(
   venue: ProfileGeoSnapshot,
 ): Promise<{ lat: number; lng: number } | null> {
   if (
-    isValidLatLng({
+    isUsableStoredCoord({
       lat: venue.lat ?? undefined,
       lng: venue.lng ?? undefined,
     })

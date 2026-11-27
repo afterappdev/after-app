@@ -703,8 +703,8 @@ export class VenuesService {
     const nextState = data.state ?? venue.state;
     const nextContacts = data.contacts ?? venue.contacts;
     const updateData: typeof rest & {
-      lat?: number;
-      lng?: number;
+      lat?: number | null;
+      lng?: number | null;
       ibgeCityId?: number | null;
       menuUrl?: string | null;
     } = { ...rest };
