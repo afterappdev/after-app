@@ -11,6 +11,7 @@ import 'package:after_admin/data/admin_finance.dart';
 import 'package:after_admin/data/admin_report.dart';
 import 'package:after_admin/data/admin_sale.dart';
 import 'package:after_admin/data/admin_session.dart';
+import 'package:after_admin/data/admin_standard_venue.dart';
 import 'package:after_admin/data/paginated.dart';
 
 class MemoryTokenStore implements TokenStore {
@@ -317,6 +318,31 @@ class FakeAdminApi implements AdminApi {
     required String occurredAt,
     String? notes,
   }) async {}
+
+  @override
+  Future<List<AdminStandardVenue>> listStandardVenues() async => [];
+
+  @override
+  Future<AdminVenueProfile> getVenueProfile(String venueId) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Map<String, dynamic>> geocodeVenue({
+    required String address,
+    required String city,
+    required String state,
+  }) async =>
+      {};
+
+  @override
+  Future<AdminVenueProfile> saveVenueProfile(
+    String venueId, {
+    double? lat,
+    double? lng,
+  }) async {
+    throw UnimplementedError();
+  }
 }
 
 AdminDashboard sampleDashboard({
