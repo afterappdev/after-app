@@ -73,6 +73,29 @@ function validOpeningInterval(day: DayHours): boolean {
   return validHmPair(open, close);
 }
 
+export type VenueDayHoursState = 'closed' | 'open' | 'missing' | 'invalid';
+
+export function venueDayHoursState(
+  hoursJson: unknown,
+  dayKey: (typeof DAY_KEYS)[number],
+): VenueDayHoursState {
+  if (!hoursJson || typeof hoursJson !== 'object' || Array.isArray(hoursJson)) {
+    return 'missing';
+  }
+  const map = hoursJson as Record<string, DayHours>;
+  const day = map[dayKey];
+  if (!day || typeof day !== 'object') {
+    return 'missing';
+  }
+  if (day.closed === true) {
+    return 'closed';
+  }
+  if (validOpeningInterval(day)) {
+    return 'open';
+  }
+  return 'invalid';
+}
+
 /** At least one calendar day with parsable open/close (legacy hoursJson shape). */
 export function venueHasValidHoursInterval(hoursJson: unknown): boolean {
   if (!hoursJson || typeof hoursJson !== 'object' || Array.isArray(hoursJson)) {
