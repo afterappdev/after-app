@@ -9,6 +9,7 @@ import 'admin_sales_summary.dart';
 import 'admin_report.dart';
 import 'admin_sale.dart';
 import 'admin_session.dart';
+import 'admin_standard_venue.dart';
 import 'paginated.dart';
 
 abstract class AdminApi {
@@ -123,6 +124,23 @@ abstract class AdminApi {
     required AdminFinanceCategory category,
     required String occurredAt,
     String? notes,
+  });
+
+  Future<List<AdminStandardVenue>> listStandardVenues();
+
+  Future<AdminVenueProfile> getVenueProfile(String venueId);
+
+  Future<Map<String, dynamic>> geocodeVenue({
+    required String address,
+    required String city,
+    required String state,
+  });
+
+  Future<AdminVenueProfile> saveVenueProfile(
+    String venueId, {
+    double? lat,
+    double? lng,
+    Map<String, dynamic>? hoursJson,
   });
 }
 
@@ -473,5 +491,54 @@ class HttpAdminApi implements AdminApi {
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       },
     );
+  }
+
+  @override
+  Future<List<AdminStandardVenue>> listStandardVenues() async {
+    final data = await client.get('/admin/venues/standard-profiles');
+    return (data as List<dynamic>)
+        .map((e) => AdminStandardVenue.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  @override
+  Future<AdminVenueProfile> getVenueProfile(String venueId) async {
+    final data = await client.get('/admin/venues/$venueId/profile');
+    return AdminVenueProfile.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  @override
+  Future<Map<String, dynamic>> geocodeVenue({
+    required String address,
+    required String city,
+    required String state,
+  }) async {
+    final data = await client.get(
+      '/admin/venues/geocode',
+      query: {'address': address, 'city': city, 'state': state},
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  @override
+  Future<AdminVenueProfile> saveVenueProfile(
+    String venueId, {
+    double? lat,
+    double? lng,
+    Map<String, dynamic>? hoursJson,
+  }) async {
+    final body = <String, dynamic>{
+      if (lat != null) 'lat': lat,
+      if (lng != null) 'lng': lng,
+      if (hoursJson != null) 'hoursJson': hoursJson,
+    };
+    if (body.isEmpty) {
+      throw StateError('Nada para salvar no perfil.');
+    }
+    final data = await client.patch(
+      '/admin/venues/$venueId/profile',
+      body: body,
+    );
+    return AdminVenueProfile.fromJson(Map<String, dynamic>.from(data as Map));
   }
 }

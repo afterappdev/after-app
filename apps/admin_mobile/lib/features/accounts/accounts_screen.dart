@@ -9,6 +9,7 @@ import '../../core/widgets/status_body.dart';
 import '../../data/admin_account.dart';
 import '../../data/admin_accounts_stats.dart';
 import '../../data/admin_city_scope.dart';
+import '../standard_profiles/standard_profiles_screen.dart';
 import 'account_detail_screen.dart';
 import 'accounts_controller.dart';
 
@@ -78,6 +79,23 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   onTap: () => controller.setRoleTab('VENUE'),
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const StandardProfilesScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('Perfis padrão (localização e horários)'),
+              ),
             ),
           ),
           const SizedBox(height: 16),

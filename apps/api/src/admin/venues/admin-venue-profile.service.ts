@@ -25,6 +25,8 @@ const PROFILE_SELECT = {
   logoUrl: true,
   coverUrl: true,
   menuUrl: true,
+  lat: true,
+  lng: true,
   contacts: true,
   hoursJson: true,
   photos: {
@@ -137,6 +139,8 @@ export class AdminVenueProfileService {
       logoUrl: venue.logoUrl,
       coverUrl: venue.coverUrl,
       menuUrl: venue.menuUrl,
+      lat: venue.lat,
+      lng: venue.lng,
       contacts: venue.contacts ?? {},
       hoursJson: venue.hoursJson ?? {},
       photos: venue.photos,
