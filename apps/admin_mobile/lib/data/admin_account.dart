@@ -51,6 +51,7 @@ class AdminVenueSummary {
     required this.city,
     required this.state,
     required this.creditBalance,
+    this.vipCreditBalance = 0,
     this.description,
     this.category,
     this.logoUrl,
@@ -63,6 +64,7 @@ class AdminVenueSummary {
   final String city;
   final String state;
   final int creditBalance;
+  final int vipCreditBalance;
   final String? description;
   final String? category;
   final String? logoUrl;
@@ -76,6 +78,7 @@ class AdminVenueSummary {
       city: asString(json['city']),
       state: asString(json['state']),
       creditBalance: asInt(json['creditBalance']),
+      vipCreditBalance: asInt(json['vipCreditBalance']),
       description: json['description']?.toString(),
       category: json['category']?.toString(),
       logoUrl: json['logoUrl']?.toString(),

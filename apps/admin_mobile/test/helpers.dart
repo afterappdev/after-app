@@ -11,6 +11,7 @@ import 'package:after_admin/data/admin_finance.dart';
 import 'package:after_admin/data/admin_report.dart';
 import 'package:after_admin/data/admin_sale.dart';
 import 'package:after_admin/data/admin_session.dart';
+import 'package:after_admin/data/admin_credit_grant.dart';
 import 'package:after_admin/data/paginated.dart';
 
 class MemoryTokenStore implements TokenStore {
@@ -317,6 +318,68 @@ class FakeAdminApi implements AdminApi {
     required String occurredAt,
     String? notes,
   }) async {}
+
+  @override
+  Future<Paginated<AdminCreditGrantVenueOption>> searchCreditGrantVenues({
+    int page = 1,
+    int limit = 20,
+    String? query,
+    String? city,
+    String? state,
+  }) async =>
+      const Paginated(items: [], page: 1, limit: 20, total: 0, totalPages: 0);
+
+  @override
+  Future<AdminCreditGrantVenueOption> creditGrantVenueWallet(String venueId) async =>
+      AdminCreditGrantVenueOption(
+        venueId: venueId,
+        venueName: 'Bar teste',
+        city: 'Cidade',
+        state: 'SP',
+        balance: 0,
+        vipBalance: 0,
+      );
+
+  @override
+  Future<AdminCreditGrantRecord> createCreditGrant({
+    required String venueId,
+    required int commonCredits,
+    required int vipCredits,
+    required String reason,
+    required String idempotencyKey,
+  }) async =>
+      AdminCreditGrantRecord(
+        id: 'grant-1',
+        venueId: venueId,
+        venueName: 'Bar teste',
+        venueCity: 'Cidade',
+        venueState: 'SP',
+        adminName: 'Admin',
+        adminEmail: 'admin@after.local',
+        commonCredits: commonCredits,
+        vipCredits: vipCredits,
+        reason: reason,
+        balanceBefore: 0,
+        balanceAfter: commonCredits,
+        vipBalanceBefore: 0,
+        vipBalanceAfter: vipCredits,
+        createdAt: DateTime.utc(2026, 11, 30),
+      );
+
+  @override
+  Future<AdminCreditGrantHistory> creditGrants({
+    int page = 1,
+    int limit = 20,
+    String? venueId,
+    String? from,
+    String? to,
+    String? creditKind,
+  }) async =>
+      AdminCreditGrantHistory(
+        page: const Paginated(items: [], page: 1, limit: 20, total: 0, totalPages: 0),
+        totalCommonCredits: 0,
+        totalVipCredits: 0,
+      );
 }
 
 AdminDashboard sampleDashboard({

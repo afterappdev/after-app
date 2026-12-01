@@ -11,6 +11,8 @@ import '../../data/admin_accounts_stats.dart';
 import '../../data/admin_city_scope.dart';
 import 'account_detail_screen.dart';
 import 'accounts_controller.dart';
+import 'credit_grant_screen.dart';
+import 'credit_grants_history_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
   const AccountsScreen({super.key});
@@ -96,6 +98,34 @@ class _AccountsScreenState extends State<AccountsScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          if (isVenue)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => pushAdminPage(
+                      context,
+                      location: '/contas/conceder-creditos',
+                      builder: (_) => const CreditGrantScreen(),
+                    ),
+                    icon: const Icon(Icons.card_giftcard_outlined),
+                    label: const Text('Conceder créditos'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => pushAdminPage(
+                      context,
+                      location: '/contas/historico-creditos',
+                      builder: (_) => const CreditGrantsHistoryScreen(),
+                    ),
+                    icon: const Icon(Icons.history_outlined),
+                    label: const Text('Histórico'),
+                  ),
+                ],
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: TextField(

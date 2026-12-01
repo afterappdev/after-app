@@ -9,6 +9,7 @@ import 'admin_sales_summary.dart';
 import 'admin_report.dart';
 import 'admin_sale.dart';
 import 'admin_session.dart';
+import 'admin_credit_grant.dart';
 import 'paginated.dart';
 
 abstract class AdminApi {
@@ -123,6 +124,33 @@ abstract class AdminApi {
     required AdminFinanceCategory category,
     required String occurredAt,
     String? notes,
+  });
+
+  Future<Paginated<AdminCreditGrantVenueOption>> searchCreditGrantVenues({
+    int page = 1,
+    int limit = 20,
+    String? query,
+    String? city,
+    String? state,
+  });
+
+  Future<AdminCreditGrantVenueOption> creditGrantVenueWallet(String venueId);
+
+  Future<AdminCreditGrantRecord> createCreditGrant({
+    required String venueId,
+    required int commonCredits,
+    required int vipCredits,
+    required String reason,
+    required String idempotencyKey,
+  });
+
+  Future<AdminCreditGrantHistory> creditGrants({
+    int page = 1,
+    int limit = 20,
+    String? venueId,
+    String? from,
+    String? to,
+    String? creditKind,
   });
 }
 
@@ -472,6 +500,93 @@ class HttpAdminApi implements AdminApi {
         'occurredAt': occurredAt,
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       },
+    );
+  }
+
+  @override
+  Future<Paginated<AdminCreditGrantVenueOption>> searchCreditGrantVenues({
+    int page = 1,
+    int limit = 20,
+    String? query,
+    String? city,
+    String? state,
+  }) async {
+    final data = await client.get(
+      '/admin/credit-grants/venues',
+      query: {
+        'page': '$page',
+        'limit': '$limit',
+        if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+        if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
+        if (state != null && state.trim().isNotEmpty) 'state': state.trim(),
+      },
+    );
+    return Paginated.fromJson(
+      Map<String, dynamic>.from(data as Map),
+      (item) => AdminCreditGrantVenueOption.fromJson(item),
+    );
+  }
+
+  @override
+  Future<AdminCreditGrantVenueOption> creditGrantVenueWallet(String venueId) async {
+    final data = await client.get('/admin/credit-grants/venues/$venueId');
+    final map = Map<String, dynamic>.from(data as Map);
+    return AdminCreditGrantVenueOption.fromJson(map);
+  }
+
+  @override
+  Future<AdminCreditGrantRecord> createCreditGrant({
+    required String venueId,
+    required int commonCredits,
+    required int vipCredits,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    final data = await client.post(
+      '/admin/credit-grants',
+      body: {
+        'venueId': venueId,
+        'commonCredits': commonCredits,
+        'vipCredits': vipCredits,
+        'reason': reason,
+        'idempotencyKey': idempotencyKey,
+      },
+    );
+    return AdminCreditGrantRecord.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  @override
+  Future<AdminCreditGrantHistory> creditGrants({
+    int page = 1,
+    int limit = 20,
+    String? venueId,
+    String? from,
+    String? to,
+    String? creditKind,
+  }) async {
+    final data = await client.get(
+      '/admin/credit-grants',
+      query: {
+        'page': '$page',
+        'limit': '$limit',
+        if (venueId != null && venueId.isNotEmpty) 'venueId': venueId,
+        if (from != null && from.isNotEmpty) 'from': from,
+        if (to != null && to.isNotEmpty) 'to': to,
+        if (creditKind != null && creditKind.isNotEmpty) 'creditKind': creditKind,
+      },
+    );
+    final map = Map<String, dynamic>.from(data as Map);
+    final totals = map['totals'];
+    final pageData = Paginated.fromJson(
+      map,
+      (item) => AdminCreditGrantRecord.fromJson(item),
+    );
+    final totalCommon = totals is Map ? asInt(totals['commonCredits']) : 0;
+    final totalVip = totals is Map ? asInt(totals['vipCredits']) : 0;
+    return AdminCreditGrantHistory(
+      page: pageData,
+      totalCommonCredits: totalCommon,
+      totalVipCredits: totalVip,
     );
   }
 }
