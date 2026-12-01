@@ -97,18 +97,77 @@ export function contactsStreetAddress(contacts: unknown): string {
   return typeof address === 'string' ? address.trim() : '';
 }
 
+function normalizeBrazilianStreetAddress(address: string): string {
+  let line = address.trim();
+  if (!line) return line;
+  const replacements: Array<[RegExp, string]> = [
+    [/\bJd\.?\s+/gi, 'Jardim '],
+    [/\bAv\.?\s+/gi, 'Avenida '],
+    [/\bR\.?\s+/gi, 'Rua '],
+    [/\bAl\.?\s+/gi, 'Alameda '],
+    [/\bRod\.?\s+/gi, 'Rodovia '],
+    [/\bEst\.?\s+/gi, 'Estrada '],
+    [/\bPça\.?\s+/gi, 'Praça '],
+    [/\bTv\.?\s+/gi, 'Travessa '],
+  ];
+  for (const [pattern, value] of replacements) {
+    line = line.replace(pattern, value);
+  }
+  line = line.replace(/Kubistichek/gi, 'Kubitschek');
+  return line.replace(/\s+/g, ' ').trim();
+}
+
+/** Queries tried in order until Nominatim returns a point. */
+export function geocodeVenueProfileQueries(input: {
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+}): string[] {
+  const raw = input.address?.trim() ?? '';
+  if (!raw) return [];
+  const city = input.city?.trim() ?? '';
+  const state = input.state?.trim() ?? '';
+  const suffix = [city, state, 'Brasil'].filter((part) => part);
+  const seen = new Set<string>();
+  const queries: string[] = [];
+  const push = (street: string) => {
+    const part = street.trim();
+    if (!part) return;
+    const query = [...[part], ...suffix].join(', ');
+    if (seen.has(query)) return;
+    seen.add(query);
+    queries.push(query);
+  };
+
+  const normalized = normalizeBrazilianStreetAddress(raw);
+  push(normalized);
+
+  const beforeDash = normalized.split(/\s+-\s+/)[0]?.trim() ?? '';
+  if (beforeDash && beforeDash !== normalized) {
+    push(beforeDash);
+  }
+
+  const parts = normalized
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    push(parts.slice(0, 2).join(', '));
+  }
+  if (parts.length >= 1) {
+    push(parts[0]!);
+  }
+
+  return queries;
+}
+
 /** Query for the street address saved on the venue profile. */
 export function venueProfileGeoQuery(input: {
   address?: string | null;
   city?: string | null;
   state?: string | null;
 }): string | null {
-  const address = input.address?.trim() ?? '';
-  if (!address) return null;
-  const parts = [address, input.city?.trim(), input.state?.trim(), 'Brasil'].filter(
-    (part) => part,
-  );
-  return parts.join(', ');
+  return geocodeVenueProfileQueries(input)[0] ?? null;
 }
 
 export async function geocodeVenueProfile(input: {
@@ -116,9 +175,11 @@ export async function geocodeVenueProfile(input: {
   city?: string | null;
   state?: string | null;
 }): Promise<GeoPoint | null> {
-  const query = venueProfileGeoQuery(input);
-  if (!query) return null;
-  return geocodePlace(query);
+  for (const query of geocodeVenueProfileQueries(input)) {
+    const point = await geocodePlace(query);
+    if (point) return point;
+  }
+  return null;
 }
 
 /** Stored coordinates, or geocode from profile address when missing. */
