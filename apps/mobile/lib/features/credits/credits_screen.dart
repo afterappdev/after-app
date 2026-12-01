@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/config/api_config.dart';
+import '../../core/constants/publication_image.dart';
 import '../../core/network/api_client.dart';
 import '../auth/auth_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -500,10 +501,8 @@ class _CreditsScreenState extends State<CreditsScreen> {
                                     child: DashedRoundedBorder(
                                       child: SizedBox(
                                         width: double.infinity,
-                                        child: ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            minHeight: 168,
-                                          ),
+                                        child: AspectRatio(
+                                          aspectRatio: PublicationImage.aspectRatio,
                                           child: ClipRRect(
                                           borderRadius: BorderRadius.circular(16),
                                           child: _uploading
@@ -519,14 +518,14 @@ class _CreditsScreenState extends State<CreditsScreen> {
                                                       child: Column(
                                                         mainAxisSize: MainAxisSize.min,
                                                         mainAxisAlignment: MainAxisAlignment.center,
-                                                        children: const [
-                                                          Icon(
+                                                        children: [
+                                                          const Icon(
                                                             Icons.cloud_upload_outlined,
                                                             color: kCreditsAccent,
                                                             size: 36,
                                                           ),
-                                                          SizedBox(height: 10),
-                                                          Text(
+                                                          const SizedBox(height: 10),
+                                                          const Text(
                                                             'Toque para selecionar uma imagem',
                                                             textAlign: TextAlign.center,
                                                             style: TextStyle(
@@ -536,9 +535,9 @@ class _CreditsScreenState extends State<CreditsScreen> {
                                                               color: kCreditsInk,
                                                             ),
                                                           ),
-                                                          SizedBox(height: 4),
-                                                          Text(
-                                                            'PNG, JPG ou JPEG • Máx. 10MB',
+                                                          const SizedBox(height: 4),
+                                                          const Text(
+                                                            PublicationImage.uploadFormatHint,
                                                             textAlign: TextAlign.center,
                                                             style: TextStyle(
                                                               fontFamily: AppTheme.fontFamily,
@@ -546,18 +545,27 @@ class _CreditsScreenState extends State<CreditsScreen> {
                                                               color: kCreditsMuted,
                                                             ),
                                                           ),
+                                                          const SizedBox(height: 4),
+                                                          const Text(
+                                                            PublicationImage.uploadSizeHint,
+                                                            textAlign: TextAlign.center,
+                                                            style: TextStyle(
+                                                              fontFamily: AppTheme.fontFamily,
+                                                              fontSize: 11,
+                                                              fontWeight: FontWeight.w600,
+                                                              color: kCreditsAccent,
+                                                            ),
+                                                          ),
                                                         ],
                                                       ),
                                                     )
-                                                  : SizedBox(
-                                                      height: 168,
-                                                      width: double.infinity,
-                                                      child: Stack(
+                                                  : Stack(
                                                         fit: StackFit.expand,
                                                         children: [
+                                                          const ColoredBox(color: kCreditsSoft),
                                                           Image.network(
                                                             ApiConfig.resolveMediaUrl(_bannerUrl),
-                                                            fit: BoxFit.cover,
+                                                            fit: BoxFit.contain,
                                                           ),
                                                           const Positioned(
                                                             right: 10,
@@ -570,7 +578,6 @@ class _CreditsScreenState extends State<CreditsScreen> {
                                                           ),
                                                         ],
                                                       ),
-                                                    ),
                                           ),
                                         ),
                                       ),
@@ -783,14 +790,20 @@ class _CreditsScreenState extends State<CreditsScreen> {
                                             ClipRRect(
                                               borderRadius: BorderRadius.circular(8),
                                               child: SizedBox(
-                                                width: 52,
-                                                height: 52,
+                                                width: PublicationImage.thumbWidth,
+                                                height: PublicationImage.thumbHeight,
                                                 child: image.isEmpty
                                                     ? const ColoredBox(
                                                         color: kCreditsSoft,
                                                         child: Icon(Icons.image_outlined),
                                                       )
-                                                    : Image.network(image, fit: BoxFit.cover),
+                                                    : ColoredBox(
+                                                        color: kCreditsSoft,
+                                                        child: Image.network(
+                                                          image,
+                                                          fit: BoxFit.contain,
+                                                        ),
+                                                      ),
                                               ),
                                             ),
                                             const SizedBox(width: 12),

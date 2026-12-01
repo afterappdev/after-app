@@ -1,3 +1,4 @@
+import 'package:after_app/core/constants/publication_image.dart';
 import 'package:after_app/features/home/home_feed_cards.dart';
 import 'package:after_app/features/home/home_visual.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +24,14 @@ void main() {
       ),
       isFalse,
     );
+  });
+
+  test('arte de promoção segue 9:16 sem crop', () {
+    expect(
+      HomeVisual.promoImageWidth / HomeVisual.promoImageHeight,
+      closeTo(PublicationImage.aspectRatio, 0.0001),
+    );
+    expect(HomeVisual.promoImageFit, BoxFit.contain);
   });
 
   test('coluna da home aproveita a largura sem esticar os cards', () {
@@ -173,6 +182,38 @@ void main() {
     expect(find.text('São José do Rio Preto'), findsOneWidget);
   });
 
+  testWidgets('arte de promoção no card usa contain em frame 9:16', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HomePromoCard(
+            imageUrl: 'https://example.com/story.png',
+            venueName: 'Bar',
+            isOpen: true,
+            hasOpenInfo: true,
+            category: 'Bares',
+            dealTitle: 'Evento',
+            dealDetail: 'Hoje',
+            validUntil: '01/12/2026',
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    final promoImage = tester.widget<Image>(
+      find.descendant(
+        of: find.byType(HomePromoCard),
+        matching: find.byType(Image),
+      ),
+    );
+    expect(promoImage.fit, HomeVisual.promoImageFit);
+    expect(promoImage.width, HomeVisual.promoImageWidth);
+    expect(promoImage.height, HomeVisual.promoImageHeight);
+  });
+
   testWidgets('logo do local no card usa contain no quadrado fixo', (
     tester,
   ) async {
@@ -193,10 +234,13 @@ void main() {
       ),
     );
 
-    final image = tester.widget<Image>(find.byType(Image));
-    expect(image.fit, HomeVisual.venueLogoImageFit);
-    expect(image.width, HomeVisual.imageWidth);
-    expect(image.height, HomeVisual.imageHeight);
+    final images = tester.widgetList<Image>(find.byType(Image));
+    final venueLogo = images.firstWhere(
+      (image) => image.width == HomeVisual.imageWidth,
+    );
+    expect(venueLogo.fit, HomeVisual.venueLogoImageFit);
+    expect(venueLogo.width, HomeVisual.imageWidth);
+    expect(venueLogo.height, HomeVisual.imageHeight);
   });
 
   testWidgets('card de local tem altura rente à logo; promo usa altura do miolo', (

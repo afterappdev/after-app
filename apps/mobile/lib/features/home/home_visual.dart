@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/publication_image.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Tokens visuais da Home. A composição segue o mockup aprovado sem alterar
@@ -35,23 +36,22 @@ class HomeVisual {
   static const imageWidth = 108.0;
   static const imageHeight = 108.0;
 
-  /// Logo no feed: inteira dentro do quadrado. Arte de promoção: preenche o frame.
+  /// Logo no feed: inteira dentro do quadrado. Promoção: 9:16 inteira (Stories).
   static const venueLogoImageFit = BoxFit.contain;
-  static const promoImageFit = BoxFit.cover;
+  static const promoImageFit = BoxFit.contain;
 
   /// Corpo fixo do card de promoção (barra + imagem + texto).
   /// Miolo do card de promoção: 2 linhas na descrição (sem avaliações).
-  static const feedCardTextHeight = 127.0;
-  static const feedCardBodyHeight = 147.0;
+  static const promoImageHeight = 144.0;
+  static const promoImageWidth = promoImageHeight * PublicationImage.aspectRatio;
+  static const feedCardTextHeight = promoImageHeight;
+  static const feedCardBodyHeight = promoImageHeight + 20.0;
 
   /// Card de local: altura do miolo = logo quadrada + padding (sem folga abaixo).
   static const venueCardTextHeight = imageHeight;
   static const venueCardBodyHeight = imageHeight + 20.0;
   static const venueFeedDescriptionHeight = 14.0;
 
-  /// Arte da publicação no card de promoção (retrato 4:5, altura do miolo).
-  static const promoImageWidth = 98.0;
-  static const promoImageHeight = feedCardTextHeight;
   static const feedMetaLineHeight = 14.0;
   static const promoDetailHeight = 27.5;
   static const feedDescriptionHeight = 27.5;

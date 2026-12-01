@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/config/api_config.dart';
+import '../../core/constants/publication_image.dart';
 import '../../core/constants/venue_categories.dart';
 import '../../core/constants/venue_music_styles.dart';
 import 'promo_validity.dart';
@@ -1236,14 +1237,20 @@ class _PromoRow extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: SizedBox(
-                width: 76,
-                height: 76,
+                width: PublicationImage.thumbWidth,
+                height: PublicationImage.thumbHeight,
                 child: imageUrl.isEmpty
                     ? const ColoredBox(
                         color: Color(0xFFEEF3F1),
                         child: Icon(Icons.local_offer_outlined, color: Color(0xFFF58634)),
                       )
-                    : Image.network(imageUrl, fit: BoxFit.cover),
+                    : ColoredBox(
+                        color: const Color(0xFFEEF3F1),
+                        child: Image.network(
+                          imageUrl,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
               ),
             ),
           ),
