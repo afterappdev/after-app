@@ -2,12 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { BUSINESS_TIME_ZONE } from '../common/constants/timezone';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  contactsStreetAddress,
   geocodeCity,
-  geocodeVenueProfile,
   haversineKm,
-  isValidLatLng,
   parseCoord,
+  resolveVenueMapPoint,
 } from '../common/utils/geo';
 import { computeIsOpen } from '../common/utils/hours';
 import { AuthUser } from '../common/decorators/current-user.decorator';
@@ -117,6 +115,7 @@ export class HomeService {
                 lat: true,
                 lng: true,
                 hoursJson: true,
+                contacts: true,
               },
             },
           },
@@ -129,21 +128,35 @@ export class HomeService {
       schedules.map((s) => s.banner.venue.id),
     );
 
-    return sortOpenThenDistance(
-      schedules.map((s) => ({
-        bannerId: s.banner.id,
-        scheduleId: s.id ?? null,
-        tier: s.tier === 'VIP' ? 'VIP' : 'COMMON',
-        featured: s.tier === 'VIP',
-        imageUrl: s.banner.imageUrl,
-        title: s.banner.title,
-        description: s.banner.description,
-        displayDate: s.displayDate,
-        venue: withReviewStats(s.banner.venue, stats),
-        isOpen: computeIsOpen(s.banner.venue.hoursJson),
-        distanceKm: origin ? haversineKm(origin, s.banner.venue) : null,
-      })),
+    const rows = await Promise.all(
+      schedules.map(async (s) => {
+        const venue = s.banner.venue;
+        const mapPoint = await resolveVenueMapPoint({
+          lat: venue.lat,
+          lng: venue.lng,
+          contacts: venue.contacts,
+          city: venue.city,
+          state: venue.state,
+        });
+        const distanceKm =
+          origin && mapPoint ? haversineKm(origin, mapPoint) : null;
+        return {
+          bannerId: s.banner.id,
+          scheduleId: s.id ?? null,
+          tier: s.tier === 'VIP' ? 'VIP' : 'COMMON',
+          featured: s.tier === 'VIP',
+          imageUrl: s.banner.imageUrl,
+          title: s.banner.title,
+          description: s.banner.description,
+          displayDate: s.displayDate,
+          venue: withReviewStats(venue, stats),
+          isOpen: computeIsOpen(venue.hoursJson),
+          distanceKm,
+        };
+      }),
     );
+
+    return sortOpenThenDistance(rows);
   }
 
   async venues(
@@ -197,13 +210,13 @@ export class HomeService {
 
     const rows = await Promise.all(
       venues.map(async (v) => {
-        const mapPoint = isValidLatLng(v)
-          ? { lat: v.lat, lng: v.lng }
-          : await geocodeVenueProfile({
-              address: contactsStreetAddress(v.contacts),
-              city: v.city,
-              state: v.state,
-            });
+        const mapPoint = await resolveVenueMapPoint({
+          lat: v.lat,
+          lng: v.lng,
+          contacts: v.contacts,
+          city: v.city,
+          state: v.state,
+        });
         const distanceKm =
           origin && mapPoint ? haversineKm(origin, mapPoint) : null;
         return {

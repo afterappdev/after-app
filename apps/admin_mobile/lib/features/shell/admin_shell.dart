@@ -12,11 +12,11 @@ import '../coupons/coupon_detail_screen.dart';
 import '../coupons/coupon_form_screen.dart';
 import '../coupons/coupons_screen.dart';
 import '../dashboard/dashboard_screen.dart';
-import '../finance/finance_screen.dart';
 import '../reports/report_detail_screen.dart';
 import '../reports/reports_screen.dart';
 import '../sales/sale_detail_screen.dart';
 import '../sales/sales_screen.dart';
+import '../finance/finance_screen.dart';
 import '../settings/settings_screen.dart';
 
 class AdminShell extends StatefulWidget {
@@ -127,8 +127,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
       AdminSection.sales => SaleDetailScreen(id: id),
       AdminSection.coupons => CouponDetailScreen(id: id),
       AdminSection.reports => ReportDetailScreen(id: id),
-      AdminSection.finance => null,
       AdminSection.dashboard => null,
+      AdminSection.finance => null,
     };
   }
 
@@ -169,6 +169,19 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           onDestinationSelected: _select,
           backgroundColor: Colors.white,
           indicatorColor: AdminTheme.orange.withValues(alpha: 0.14),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          height: 68,
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            final selected = states.contains(WidgetState.selected);
+            return TextStyle(
+              fontFamily: AdminTheme.fontFamily,
+              fontSize: 10,
+              height: 1.1,
+              letterSpacing: -0.2,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? AdminTheme.orange : AdminTheme.textSecondary,
+            );
+          }),
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.space_dashboard_outlined),
@@ -196,8 +209,8 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
               label: 'Denúncias',
             ),
             NavigationDestination(
-              icon: Icon(Icons.account_balance_wallet_outlined),
-              selectedIcon: Icon(Icons.account_balance_wallet),
+              icon: Icon(Icons.account_balance_outlined),
+              selectedIcon: Icon(Icons.account_balance),
               label: 'Finanças',
             ),
           ],

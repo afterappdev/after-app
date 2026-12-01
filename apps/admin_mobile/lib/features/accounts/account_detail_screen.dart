@@ -22,6 +22,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
   String? error;
   bool loading = true;
   bool deleting = false;
+  String? _venueActionId;
 
   @override
   void initState() {
@@ -109,11 +110,77 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
     );
   }
 
+  Future<void> _setVenuePublicListing(
+    AdminVenueSummary venue, {
+    required bool list,
+  }) async {
+    setState(() => _venueActionId = venue.id);
+    final api = context.read<AdminApi>();
+    try {
+      if (list) {
+        await api.authorizeVenuePublication(venue.id);
+      } else {
+        await api.revokeVenuePublication(venue.id);
+      }
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            list
+                ? 'Local visível na lista pública do app.'
+                : 'Local oculto da lista pública do app.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final message = e is ApiException
+          ? e.message
+          : 'Não foi possível atualizar a publicação.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _venueActionId = null);
+      }
+    }
+  }
+
   Widget _body(AdminAccountDetail account) {
-    final venue = account.venue;
+    final venues = account.managedVenues;
+    final pending = account.pendingDeletion;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (pending != null) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AdminTheme.orange.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AdminTheme.radiusLg),
+              border: Border.all(color: AdminTheme.orange.withValues(alpha: 0.35)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Exclusão em andamento',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Pedido em ${formatDateTime(pending.requestedAt)}. '
+                  'O link de confirmação expira em ${formatDateTime(pending.expiresAt)}.',
+                  style: const TextStyle(fontSize: 13, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         AdminCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,31 +188,21 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
               _row('Nome', account.name),
               _row('E-mail', account.email),
               _row('Tipo', roleLabel(account.role)),
+              if (account.role == 'USER')
+                _row('Faixa etária', ageBandLabel(account.ageBand)),
               _row('Cidade', '${account.city} / ${account.state}'),
               _row('Cadastro', formatDateTime(account.createdAt)),
             ],
           ),
         ),
-        if (venue != null) ...[
+        for (var i = 0; i < venues.length; i++) ...[
           const SizedBox(height: 16),
-          AdminCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Estabelecimento',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                ),
-                const SizedBox(height: 12),
-                _row('Nome', venue.name),
-                if (venue.category != null && venue.category!.isNotEmpty)
-                  _row('Categoria', venue.category!),
-                _row('Cidade', '${venue.city} / ${venue.state}'),
-                _row('Saldo de créditos', formatCount(venue.creditBalance)),
-                if (venue.description != null && venue.description!.isNotEmpty)
-                  _row('Descrição', venue.description!),
-              ],
-            ),
+          _VenueListingCard(
+            venue: venues[i],
+            multiVenue: venues.length > 1,
+            busy: _venueActionId == venues[i].id,
+            onHide: () => _setVenuePublicListing(venues[i], list: false),
+            onPublish: () => _setVenuePublicListing(venues[i], list: true),
           ),
         ],
         if (account.role != 'ADMIN') ...[
@@ -168,24 +225,122 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
   }
 
   Widget _row(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+    return _detailRow(label, value);
+  }
+}
+
+Widget _detailRow(String label, String value) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: AdminTheme.muted,
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+        ),
+      ],
+    ),
+  );
+}
+
+class _VenueListingCard extends StatelessWidget {
+  const _VenueListingCard({
+    required this.venue,
+    required this.multiVenue,
+    required this.busy,
+    required this.onHide,
+    required this.onPublish,
+  });
+
+  final AdminVenueSummary venue;
+  final bool multiVenue;
+  final bool busy;
+  final VoidCallback onHide;
+  final VoidCallback onPublish;
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = venue.visibleInPublicList;
+    final listed = venue.isListedForGuests;
+    final statusColor = visible ? AdminTheme.green : AdminTheme.muted;
+    final statusLabel = visible
+        ? 'Visível para usuários do app'
+        : venue.moderationHidden
+        ? 'Oculto (moderação)'
+        : !venue.publicacaoAutorizada
+        ? 'Oculto da lista pública'
+        : 'Oculto (cadastro incompleto)';
+
+    return AdminCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
-            style: const TextStyle(
-              color: AdminTheme.muted,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
+            multiVenue ? venue.name : 'Estabelecimento',
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            statusLabel,
+            style: TextStyle(
+              color: statusColor,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-          ),
+          const SizedBox(height: 12),
+          _detailRow('Nome', venue.name),
+          if (venue.category != null && venue.category!.isNotEmpty)
+            _detailRow('Categoria', venue.category!),
+          _detailRow('Cidade', '${venue.city} / ${venue.state}'),
+          _detailRow('Saldo de créditos', formatCount(venue.creditBalance)),
+          if (venue.description != null && venue.description!.isNotEmpty)
+            _detailRow('Descrição', venue.description!),
+          if (venue.missingForProfile.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            const Text(
+              'Pendências do perfil',
+              style: TextStyle(
+                color: AdminTheme.muted,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 6),
+            ...venue.missingForProfile.map(
+              (gap) => Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  '• $gap',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          if (listed || venue.publicacaoAutorizada)
+            OutlinedButton(
+              onPressed: busy ? null : onHide,
+              child: Text(busy ? 'Aguarde...' : 'Ocultar da lista pública'),
+            )
+          else
+            FilledButton(
+              onPressed: busy ? null : onPublish,
+              child: Text(busy ? 'Aguarde...' : 'Publicar na lista'),
+            ),
         ],
       ),
     );

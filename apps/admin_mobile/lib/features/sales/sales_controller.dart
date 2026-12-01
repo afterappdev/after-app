@@ -4,91 +4,95 @@ import '../../core/network/api_client.dart';
 import '../../data/admin_api.dart';
 import '../../data/admin_dashboard.dart';
 import '../../data/admin_sale.dart';
+import '../../data/admin_sales_summary.dart';
 
 class SalesMonthMetrics {
   const SalesMonthMetrics({
     required this.yearMonth,
+    required this.grossRevenueBrl,
     required this.revenue,
-    required this.creditsSold,
-    required this.paidPurchases,
+    required this.creditsByProvider,
     required this.commonCredits,
     required this.vipCredits,
-    required this.purchasesUnit1,
-    required this.purchasesCombo5,
-    required this.purchasesCombo10,
   });
 
   final String yearMonth;
+  final double grossRevenueBrl;
   final ProviderRevenue revenue;
-  final int creditsSold;
-  final int paidPurchases;
+  final ProviderCreditCounts creditsByProvider;
   final int commonCredits;
   final int vipCredits;
-  final int purchasesUnit1;
-  final int purchasesCombo5;
-  final int purchasesCombo10;
 }
 
 class SalesController extends ChangeNotifier {
-  SalesController(this.api);
+  SalesController(this.api) {
+    monthOptions = _buildMonthOptions(24);
+    yearMonth = monthOptions.first;
+  }
+
+  static const int listPageSize = 8;
 
   final AdminApi api;
 
   final List<AdminSale> items = [];
+  late final List<String> monthOptions;
+  late String yearMonth;
   String? provider;
   String? status;
-  String period = 'month';
   int page = 1;
   int totalPages = 1;
+  int totalItems = 0;
+  int pageLimit = listPageSize;
   bool loading = false;
-  bool loadingMore = false;
   bool loadingMetrics = false;
   String? error;
   SalesMonthMetrics? monthMetrics;
 
-  bool get _metricsEligible =>
-      period == 'month' && provider == null && status == null;
+  bool get _metricsEligible => provider == null && status == null;
 
-  Future<void> load({bool refresh = true}) async {
-    if (refresh) {
-      page = 1;
+  Future<void> load({bool refresh = true, int? targetPage}) async {
+    final pageToLoad = targetPage ?? (refresh ? 1 : page);
+    if (refresh && targetPage == null) {
       loading = items.isEmpty;
       error = null;
       notifyListeners();
     } else {
-      if (loadingMore || page >= totalPages) return;
-      loadingMore = true;
+      loading = true;
+      error = null;
       notifyListeners();
     }
-    final range = _range();
+    final range = _monthRangeYmd(yearMonth);
     try {
       final result = await api.sales(
-        page: refresh ? 1 : page + 1,
+        page: pageToLoad,
+        limit: listPageSize,
         provider: provider,
         status: status,
         from: range.$1,
         to: range.$2,
       );
-      if (refresh) {
-        items
-          ..clear()
-          ..addAll(result.items);
-      } else {
-        items.addAll(result.items);
-      }
+      items
+        ..clear()
+        ..addAll(result.items);
       page = result.page;
       totalPages = result.totalPages;
+      totalItems = result.total;
+      pageLimit = result.limit;
       error = null;
     } on ApiException catch (e) {
       error = e.message;
     } finally {
       loading = false;
-      loadingMore = false;
       notifyListeners();
     }
-    if (refresh && error == null) {
+    if (error == null) {
       await _loadMonthMetrics();
     }
+  }
+
+  Future<void> goToPage(int targetPage) async {
+    if (targetPage < 1 || targetPage > totalPages || targetPage == page) return;
+    await load(refresh: false, targetPage: targetPage);
   }
 
   Future<void> _loadMonthMetrics() async {
@@ -102,22 +106,14 @@ class SalesController extends ChangeNotifier {
     loadingMetrics = true;
     notifyListeners();
     try {
-      final range = _range();
-      final summary = period == 'month'
-          ? await api.salesSummary(
-              yearMonth: _currentYearMonth(),
-            )
-          : await api.salesSummary(from: range.$1, to: range.$2);
+      final summary = await api.salesSummary(yearMonth: yearMonth);
       monthMetrics = SalesMonthMetrics(
-        yearMonth: summary.yearMonth ?? _currentYearMonth(),
+        yearMonth: summary.yearMonth ?? yearMonth,
+        grossRevenueBrl: summary.grossRevenueBrl,
         revenue: summary.revenueByProvider,
-        creditsSold: summary.creditsSold,
-        paidPurchases: summary.paidPurchases,
+        creditsByProvider: summary.creditsByProvider,
         commonCredits: summary.commonCredits,
         vipCredits: summary.vipCredits,
-        purchasesUnit1: summary.packages.unit1,
-        purchasesCombo5: summary.packages.combo5,
-        purchasesCombo10: summary.packages.combo10,
       );
     } catch (_) {
       monthMetrics = null;
@@ -125,6 +121,12 @@ class SalesController extends ChangeNotifier {
       loadingMetrics = false;
       notifyListeners();
     }
+  }
+
+  void setYearMonth(String value) {
+    if (yearMonth == value) return;
+    yearMonth = value;
+    load();
   }
 
   void setProvider(String? value) {
@@ -137,28 +139,29 @@ class SalesController extends ChangeNotifier {
     load();
   }
 
-  void setPeriod(String value) {
-    period = value;
-    load();
+  List<String> _buildMonthOptions(int count) {
+    final now = DateTime.now();
+    final options = <String>[];
+    var cursor = DateTime(now.year, now.month);
+    for (var i = 0; i < count; i++) {
+      options.add(_formatYearMonth(cursor));
+      cursor = DateTime(cursor.year, cursor.month - 1);
+    }
+    return options;
   }
 
-  String _currentYearMonth() {
-    final now = DateTime.now();
-    return '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}';
+  String _formatYearMonth(DateTime value) {
+    return '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}';
   }
 
-  (String?, String?) _range() {
-    final now = DateTime.now();
+  (String, String) _monthRangeYmd(String ym) {
+    final parts = ym.split('-');
+    final year = int.parse(parts[0]);
+    final month = int.parse(parts[1]);
+    final start = DateTime(year, month, 1);
+    final end = DateTime(year, month + 1, 0);
     String ymd(DateTime d) =>
         '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    if (period == 'month') {
-      final start = DateTime(now.year, now.month, 1);
-      return (ymd(start), ymd(now));
-    }
-    if (period == '30d') {
-      final start = now.subtract(const Duration(days: 29));
-      return (ymd(start), ymd(now));
-    }
-    return (null, null);
+    return (ymd(start), ymd(end));
   }
 }

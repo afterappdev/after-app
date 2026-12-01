@@ -177,4 +177,31 @@ describe('computeIsOpen America/Sao_Paulo', () => {
       ).toBe(false);
     });
   });
+
+  describe('horário com periods[] (admin split)', () => {
+    const SPLIT = {
+      wed: {
+        closed: false,
+        periods: [
+          { open: '11:00', close: '14:30' },
+          { open: '18:00', close: '23:00' },
+        ],
+      },
+    };
+
+  // Wednesday 2026-09-16, 13:00 SP = 16:00Z
+    it('quarta 13:00 SP → aberto (1º turno)', () => {
+      expect(computeIsOpen(SPLIT, utc('2026-09-16T16:00:00.000Z'))).toBe(true);
+    });
+
+  // Wednesday 15:00 SP = 18:00Z
+    it('quarta 15:00 SP → fechado (entre turnos)', () => {
+      expect(computeIsOpen(SPLIT, utc('2026-09-16T18:00:00.000Z'))).toBe(false);
+    });
+
+  // Wednesday 20:00 SP = 23:00Z
+    it('quarta 20:00 SP → aberto (2º turno)', () => {
+      expect(computeIsOpen(SPLIT, utc('2026-09-16T23:00:00.000Z'))).toBe(true);
+    });
+  });
 });

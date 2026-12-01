@@ -136,122 +136,60 @@ class RankedCategory {
   }
 }
 
-class StoreDownloadSide {
-  const StoreDownloadSide({
-    required this.total,
-    required this.available,
-  });
-
-  final int? total;
-  final bool available;
-
-  factory StoreDownloadSide.fromJson(Map<String, dynamic> json) {
-    return StoreDownloadSide(
-      total: json['total'] == null ? null : asInt(json['total']),
-      available: json['available'] == true,
-    );
-  }
-
-  static const unavailable = StoreDownloadSide(total: null, available: false);
-}
-
-class AdminStoreDownloads {
-  const AdminStoreDownloads({
-    required this.googlePlay,
-    required this.appStore,
-  });
-
-  final StoreDownloadSide googlePlay;
-  final StoreDownloadSide appStore;
-
-  factory AdminStoreDownloads.fromJson(Map<String, dynamic> json) {
-    final play = json['googlePlay'];
-    final app = json['appStore'];
-    return AdminStoreDownloads(
-      googlePlay: play is Map
-          ? StoreDownloadSide.fromJson(Map<String, dynamic>.from(play))
-          : StoreDownloadSide.unavailable,
-      appStore: app is Map
-          ? StoreDownloadSide.fromJson(Map<String, dynamic>.from(app))
-          : StoreDownloadSide.unavailable,
-    );
-  }
-
-  static const unavailable = AdminStoreDownloads(
-    googlePlay: StoreDownloadSide.unavailable,
-    appStore: StoreDownloadSide.unavailable,
-  );
-}
-
-class AdminSiteTraffic {
-  const AdminSiteTraffic({required this.total, required this.available});
-
-  final int? total;
-  final bool available;
-
-  factory AdminSiteTraffic.fromJson(Map<String, dynamic> json) {
-    return AdminSiteTraffic(
-      total: json['total'] == null ? null : asInt(json['total']),
-      available: json['available'] == true,
-    );
-  }
-
-  static const unavailable = AdminSiteTraffic(total: null, available: false);
-}
-
 class AdminDashboardInsights {
   const AdminDashboardInsights({
     required this.topCitiesNewAccounts,
     required this.topVenueCategories,
-    required this.topCitiesRegistered,
-    required this.topVenueCategoriesRegistered,
     required this.reportsCreated,
     required this.reportsPending,
+    required this.topCitiesRegistered,
+    required this.topVenueCategoriesRegistered,
   });
 
   final List<RankedCity> topCitiesNewAccounts;
   final List<RankedCategory> topVenueCategories;
-  final List<RankedCity> topCitiesRegistered;
-  final List<RankedCategory> topVenueCategoriesRegistered;
   final int reportsCreated;
   final int reportsPending;
+  final List<RankedCity> topCitiesRegistered;
+  final List<RankedCategory> topVenueCategoriesRegistered;
 
   static const empty = AdminDashboardInsights(
     topCitiesNewAccounts: [],
     topVenueCategories: [],
-    topCitiesRegistered: [],
-    topVenueCategoriesRegistered: [],
     reportsCreated: 0,
     reportsPending: 0,
+    topCitiesRegistered: [],
+    topVenueCategoriesRegistered: [],
   );
 
   factory AdminDashboardInsights.fromJson(Map<String, dynamic> json) {
-    final monthCities = AdminDashboard._list(
+    final topCitiesNewAccounts = AdminDashboard._list(
       json['topCitiesNewAccounts'],
       RankedCity.fromJson,
     );
-    final monthCategories = AdminDashboard._list(
+    final topVenueCategories = AdminDashboard._list(
       json['topVenueCategories'],
       RankedCategory.fromJson,
     );
-    final registeredCities = AdminDashboard._list(
+    final topCitiesRegistered = AdminDashboard._list(
       json['topCitiesRegistered'],
       RankedCity.fromJson,
     );
-    final registeredCategories = AdminDashboard._list(
+    final topVenueCategoriesRegistered = AdminDashboard._list(
       json['topVenueCategoriesRegistered'],
       RankedCategory.fromJson,
     );
     return AdminDashboardInsights(
-      topCitiesNewAccounts: monthCities,
-      topVenueCategories: monthCategories,
-      topCitiesRegistered:
-          registeredCities.isNotEmpty ? registeredCities : monthCities,
-      topVenueCategoriesRegistered: registeredCategories.isNotEmpty
-          ? registeredCategories
-          : monthCategories,
+      topCitiesNewAccounts: topCitiesNewAccounts,
+      topVenueCategories: topVenueCategories,
       reportsCreated: asInt(json['reportsCreated']),
       reportsPending: asInt(json['reportsPending']),
+      topCitiesRegistered: topCitiesRegistered.isNotEmpty
+          ? topCitiesRegistered
+          : topCitiesNewAccounts,
+      topVenueCategoriesRegistered: topVenueCategoriesRegistered.isNotEmpty
+          ? topVenueCategoriesRegistered
+          : topVenueCategories,
     );
   }
 }
@@ -383,6 +321,76 @@ class RefundPosition {
   }
 }
 
+class StoreDownloadSnapshot {
+  const StoreDownloadSnapshot({
+    required this.total,
+    required this.available,
+    this.fetchedAt,
+  });
+
+  final int? total;
+  final bool available;
+  final DateTime? fetchedAt;
+
+  static const empty = StoreDownloadSnapshot(total: null, available: false);
+
+  factory StoreDownloadSnapshot.fromJson(Map<String, dynamic> json) {
+    return StoreDownloadSnapshot(
+      total: json['total'] == null ? null : asInt(json['total']),
+      available: json['available'] == true,
+      fetchedAt: asDateTime(json['fetchedAt']),
+    );
+  }
+}
+
+class AdminStoreDownloads {
+  const AdminStoreDownloads({
+    required this.googlePlay,
+    required this.appStore,
+  });
+
+  final StoreDownloadSnapshot googlePlay;
+  final StoreDownloadSnapshot appStore;
+
+  static const empty = AdminStoreDownloads(
+    googlePlay: StoreDownloadSnapshot.empty,
+    appStore: StoreDownloadSnapshot.empty,
+  );
+
+  factory AdminStoreDownloads.fromJson(Map<String, dynamic> json) {
+    return AdminStoreDownloads(
+      googlePlay: StoreDownloadSnapshot.fromJson(asMap(json['googlePlay'])),
+      appStore: StoreDownloadSnapshot.fromJson(asMap(json['appStore'])),
+    );
+  }
+}
+
+class AdminSiteTraffic {
+  const AdminSiteTraffic({
+    required this.total,
+    required this.available,
+    this.periodDays,
+    this.fetchedAt,
+  });
+
+  final int? total;
+  final bool available;
+  final int? periodDays;
+  final DateTime? fetchedAt;
+
+  static const empty = AdminSiteTraffic(total: null, available: false);
+
+  factory AdminSiteTraffic.fromJson(Map<String, dynamic> json) {
+    return AdminSiteTraffic(
+      total: json['total'] == null ? null : asInt(json['total']),
+      available: json['available'] == true,
+      periodDays:
+          json['periodDays'] == null ? null : asInt(json['periodDays']),
+      fetchedAt: asDateTime(json['fetchedAt']),
+    );
+  }
+}
+
 class AdminDashboard {
   const AdminDashboard({
     required this.totals,
@@ -393,8 +401,8 @@ class AdminDashboard {
     required this.recentSales,
     required this.warnings,
     this.insights = AdminDashboardInsights.empty,
-    this.storeDownloads = AdminStoreDownloads.unavailable,
-    this.siteTraffic = AdminSiteTraffic.unavailable,
+    this.storeDownloads = AdminStoreDownloads.empty,
+    this.siteTraffic = AdminSiteTraffic.empty,
   });
 
   final AdminDashboardTotals totals;
@@ -427,10 +435,10 @@ class AdminDashboard {
           : AdminDashboardInsights.empty,
       storeDownloads: storeRaw is Map
           ? AdminStoreDownloads.fromJson(Map<String, dynamic>.from(storeRaw))
-          : AdminStoreDownloads.unavailable,
+          : AdminStoreDownloads.empty,
       siteTraffic: siteRaw is Map
           ? AdminSiteTraffic.fromJson(Map<String, dynamic>.from(siteRaw))
-          : AdminSiteTraffic.unavailable,
+          : AdminSiteTraffic.empty,
     );
   }
 

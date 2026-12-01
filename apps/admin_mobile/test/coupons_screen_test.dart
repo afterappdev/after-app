@@ -25,8 +25,12 @@ class _CouponApi extends FakeAdminApi {
   @override
   Future<AdminCoupon> createCoupon({
     required String code,
-    required int creditAmount,
+    AdminCouponKind kind = AdminCouponKind.creditGrant,
+    int? creditAmount,
     AdminCouponCreditKind creditKind = AdminCouponCreditKind.common,
+    AdminPurchaseDiscountType? discountType,
+    int? discountPercent,
+    double? discountAmountBrl,
     bool active = true,
     String? startsAt,
     String? expiresAt,
@@ -35,12 +39,13 @@ class _CouponApi extends FakeAdminApi {
   }) async {
     creates += 1;
     lastCreditKind = creditKind;
-    if (creditAmount <= 0) {
+    if ((creditAmount ?? 0) <= 0) {
       throw Exception('inválido');
     }
     return AdminCoupon(
       id: 'c1',
       code: code.toUpperCase(),
+      kind: kind,
       creditAmount: creditAmount,
       creditKind: creditKind,
       active: active,
@@ -59,6 +64,7 @@ void main() {
           AdminCoupon(
             id: 'c1',
             code: 'AFTER2',
+            kind: AdminCouponKind.creditGrant,
             creditAmount: 2,
             active: true,
             maxRedemptionsPerVenue: 1,
@@ -124,6 +130,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.creates, 1);
     expect(api.lastCreditKind, AdminCouponCreditKind.vip);
+  });
+
+  testWidgets('desktop: Novo cupom abre painel lateral', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = _CouponApi(
+      const Paginated(items: [], page: 1, limit: 20, total: 0, totalPages: 0),
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<AdminApi>.value(value: api),
+          ChangeNotifierProvider(create: (_) => CouponsController(api)),
+        ],
+        child: const MaterialApp(home: Scaffold(body: CouponsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Novo cupom'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Crie cupom de créditos ou de desconto na compra'),
+      findsOneWidget,
+    );
+    expect(find.text('Código'), findsOneWidget);
   });
 
   testWidgets('formulário bloqueia créditos inválidos antes de criar', (tester) async {

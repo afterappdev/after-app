@@ -70,6 +70,55 @@ class AdminPageHeader extends StatelessWidget {
 typedef AdminProfileTap = void Function(BuildContext context);
 AdminProfileTap? onAdminProfileTap;
 
+/// After wordmark with ADMIN label under the logo.
+class AdminBrandMark extends StatelessWidget {
+  const AdminBrandMark({
+    super.key,
+    this.logoHeight = 56,
+    this.adminFontSize = 16,
+    this.alignment = CrossAxisAlignment.start,
+  });
+
+  final double logoHeight;
+  final double adminFontSize;
+  final CrossAxisAlignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final centered = alignment == CrossAxisAlignment.center;
+    final column = Column(
+      crossAxisAlignment: alignment,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Center(
+          child: Image.asset(
+            'assets/images/logo_after.png',
+            height: logoHeight,
+            fit: BoxFit.contain,
+            alignment: Alignment.center,
+            filterQuality: FilterQuality.high,
+          ),
+        ),
+        SizedBox(height: centered ? 8 : 6),
+        Text(
+          'ADMIN',
+          textAlign: centered ? TextAlign.center : null,
+          style: TextStyle(
+            fontFamily: AdminTheme.fontFamily,
+            fontWeight: FontWeight.w800,
+            fontSize: adminFontSize,
+            letterSpacing: 1.2,
+            color: Colors.black,
+            height: 1,
+          ),
+        ),
+      ],
+    );
+    if (!centered) return column;
+    return SizedBox(width: double.infinity, child: column);
+  }
+}
+
 class AdminScrollPage extends StatelessWidget {
   const AdminScrollPage({
     super.key,
@@ -335,7 +384,7 @@ class AdminSidebar extends StatelessWidget {
     (Icons.payments_outlined, Icons.payments, 'Vendas'),
     (Icons.confirmation_number_outlined, Icons.confirmation_number, 'Cupons'),
     (Icons.flag_outlined, Icons.flag, 'Denúncias'),
-    (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet, 'Finanças'),
+    (Icons.account_balance_outlined, Icons.account_balance, 'Finanças'),
   ];
 
   @override
@@ -346,33 +395,16 @@ class AdminSidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Image.asset(
-                  'assets/images/logo_after.png',
-                  height: 36,
-                  filterQuality: FilterQuality.high,
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'ADMIN',
-                    style: TextStyle(
-                      fontFamily: AdminTheme.fontFamily,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                      letterSpacing: 1.2,
-                      color: AdminTheme.orange,
-                    ),
-                  ),
-                ),
-              ],
+          const SizedBox(height: 28),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: AdminBrandMark(
+              logoHeight: 64,
+              adminFontSize: 18,
+              alignment: CrossAxisAlignment.center,
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 32),
           for (var i = 0; i < _items.length; i++)
             _SidebarTile(
               key: Key('admin-sidebar-$i'),

@@ -42,6 +42,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/logo_after.png
+    - assets/images/after_mark.png
+    - assets/images/google_play_icon.png
+    - assets/images/app_store_icon.png
   fonts:
     - family: Montserrat
       fonts:

@@ -17,8 +17,8 @@ import 'features/auth/auth_controller.dart';
 import 'features/coupons/coupons_controller.dart';
 import 'features/auth/login_screen.dart';
 import 'features/dashboard/dashboard_controller.dart';
-import 'features/finance/finance_controller.dart';
 import 'features/reports/reports_controller.dart';
+import 'features/finance/finance_controller.dart';
 import 'features/sales/sales_controller.dart';
 import 'features/shell/admin_shell.dart';
 

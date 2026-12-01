@@ -60,7 +60,7 @@ AdminLocation parseAdminLocation(String raw) {
       ),
     'cupons' => AdminLocation(section: AdminSection.coupons, detailId: rest),
     'denuncias' => AdminLocation(section: AdminSection.reports, detailId: rest),
-    'financas' => AdminLocation(section: AdminSection.finance),
+    'financas' => const AdminLocation(section: AdminSection.finance),
     'perfil' => const AdminLocation(
         section: AdminSection.dashboard,
         settings: true,

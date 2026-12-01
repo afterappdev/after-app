@@ -255,7 +255,9 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                       status: 'REVIEWING',
                       confirmTitle: 'Colocar em análise?',
                       confirmBody:
-                          'A denúncia ficará marcada como em análise.',
+                          'A denúncia ficará em análise. '
+                          'O conteúdo denunciado será ocultado do app até '
+                          'você rejeitar ou resolver sem remover.',
                     ),
             child: const Text('Colocar em análise'),
           ),

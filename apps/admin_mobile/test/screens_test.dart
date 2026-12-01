@@ -1,6 +1,7 @@
 import 'package:after_admin/core/formatters/admin_formatters.dart';
+import 'package:after_admin/data/admin_account.dart';
 import 'package:after_admin/data/admin_api.dart';
-import 'package:after_admin/data/admin_dashboard.dart';
+import 'package:after_admin/features/accounts/accounts_overview.dart';
 import 'package:after_admin/data/admin_report.dart';
 import 'package:after_admin/data/admin_sale.dart';
 import 'package:after_admin/data/paginated.dart';
@@ -9,6 +10,10 @@ import 'package:after_admin/features/accounts/accounts_controller.dart';
 import 'package:after_admin/features/accounts/accounts_screen.dart';
 import 'package:after_admin/features/dashboard/dashboard_controller.dart';
 import 'package:after_admin/features/dashboard/dashboard_screen.dart';
+import 'package:after_admin/features/finance/finance_controller.dart';
+import 'package:after_admin/features/finance/finance_overview.dart';
+import 'package:after_admin/features/finance/finance_screen.dart';
+import 'package:after_admin/data/admin_finance.dart';
 import 'package:after_admin/features/reports/report_detail_screen.dart';
 import 'package:after_admin/features/reports/reports_controller.dart';
 import 'package:after_admin/features/reports/reports_screen.dart';
@@ -23,17 +28,6 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'helpers.dart';
-
-Future<void> _openDashboardDetails(WidgetTester tester) async {
-  final details = find.text('Detalhes operacionais');
-  await tester.scrollUntilVisible(
-    details,
-    120,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await tester.tap(details);
-  await tester.pumpAndSettle();
-}
 
 Widget _app({
   required List<SingleChildWidget> providers,
@@ -77,20 +71,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Dashboard'), findsOneWidget);
-    expect(find.text(formatCount(42)), findsOneWidget);
+    expect(find.text('Contas totais'), findsOneWidget);
+    expect(find.text(formatCount(1284)), findsOneWidget);
     expect(find.textContaining('986'), findsOneWidget);
     expect(find.textContaining('298'), findsOneWidget);
-    expect(find.text(formatBrl(7825)), findsWidgets);
-    expect(find.textContaining('Google Play'), findsOneWidget);
-    await _openDashboardDetails(tester);
-    expect(find.textContaining('Google Play'), findsWidgets);
-    expect(find.text('Apple'), findsOneWidget);
-    expect(find.text('PIX'), findsOneWidget);
-    expect(find.text('Cartão de crédito'), findsOneWidget);
-    expect(find.text('Reembolsos e receita'), findsOneWidget);
-    expect(find.textContaining('Não é o fluxo de caixa'), findsOneWidget);
-    expect(find.textContaining('Faturamento bruto'), findsOneWidget);
-    expect(find.text('lucro líquido'), findsNothing);
+    expect(find.text('Denúncias\npendentes'), findsOneWidget);
+    expect(find.text('Mais contas cadastradas'), findsWidgets);
+    expect(find.text('Detalhes operacionais'), findsNothing);
+    expect(find.textContaining('Google Play'), findsNothing);
+    expect(find.text('Reembolsos e receita'), findsNothing);
   });
 
   testWidgets('dashboard com valores zero continua visível', (tester) async {
@@ -122,30 +111,12 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text(formatBrl(0)), findsWidgets);
-    await _openDashboardDetails(tester);
-    expect(find.text('Google Play'), findsOneWidget);
-    expect(find.text('PIX'), findsOneWidget);
-  });
+    expect(find.text(formatCount(0)), findsWidgets);
+    expect(find.text('Contas totais'), findsOneWidget);
+    expect(find.text('Denúncias\npendentes'), findsOneWidget);
+    expect(find.text('Detalhes operacionais'), findsNothing);
 
-  testWidgets('receita incompleta não aparece como valor definitivo', (tester) async {
-    tester.view.physicalSize = const Size(800, 1200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final api = FakeAdminApi(
-      dashboardData: sampleDashboard(
-        gross: 34.9,
-        refundPosition: const RefundPosition(
-          yearMonth: '2026-09',
-          paidSalesBrl: 34.9,
-          fullRefundsBrl: 0,
-          partialRefundsBrl: 0,
-          partialsWithoutAmount: 1,
-          revenueAfterRefundsBrl: 34.9,
-          revenueComplete: false,
-        ),
-      ),
-    );
+    tester.view.physicalSize = const Size(360, 800);
     await tester.pumpWidget(
       _app(
         providers: [
@@ -157,56 +128,130 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    await _openDashboardDetails(tester);
-    expect(find.text('Incompleta'), findsOneWidget);
-    expect(
-      find.textContaining('1 reembolso parcial sem valor informado'),
-      findsOneWidget,
-    );
-    expect(find.text('lucro líquido'), findsNothing);
-    expect(find.textContaining('Faturamento bruto'), findsOneWidget);
-    expect(find.textContaining('verificação necessária'), findsNothing);
+    final venues = tester.widget<Text>(find.text('Estabelecimentos'));
+    expect(venues.maxLines, 1);
+    expect(venues.softWrap, isFalse);
+    expect(tester.getSize(find.text('Estabelecimentos')).height, lessThan(20));
   });
 
-  testWidgets('verificação em aberto fica fora dos valores de reembolso', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 1200);
+  testWidgets('finanças mobile: botão sob o filtro e valor em uma linha', (tester) async {
+    tester.view.physicalSize = const Size(390, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final api = FakeAdminApi(
-      dashboardData: sampleDashboard(
-        gross: 34.9,
-        refundPosition: const RefundPosition(
-          yearMonth: '2026-09',
-          paidSalesBrl: 34.9,
-          fullRefundsBrl: 0,
-          partialRefundsBrl: 0,
-          partialsWithoutAmount: 0,
-          refundReviewsOpen: 1,
-          revenueAfterRefundsBrl: 34.9,
-          revenueComplete: true,
-        ),
-      ),
-    );
+    final api = FakeAdminApi();
     await tester.pumpWidget(
       _app(
         providers: [
           Provider<AdminApi>.value(value: api),
-          ChangeNotifierProvider(create: (_) => DashboardController(api)),
+          ChangeNotifierProvider(create: (_) => FinanceController(api)),
         ],
-        home: const Scaffold(body: DashboardScreen()),
+        home: const Scaffold(body: FinanceScreen()),
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-    await _openDashboardDetails(tester);
-    expect(
-      find.textContaining('1 reembolso com verificação necessária'),
-      findsOneWidget,
+    await tester.pump();
+    await tester.pump();
+
+    final filterY = tester.getTopLeft(find.text('Filtrar por mês')).dy;
+    final buttonY = tester.getTopLeft(find.text('Nova movimentação')).dy;
+    final kpiY = tester.getTopLeft(find.text('Total de entradas')).dy;
+    expect(buttonY, greaterThan(filterY));
+    expect(buttonY, lessThan(kpiY));
+    expect(find.text('Saldo acumulado'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pt', 'BR'),
+        home: Scaffold(
+          body: SizedBox(
+            width: 340,
+            child: FinanceKpiGrid(
+              overview: AdminFinanceOverview(
+                yearMonth: '2026-11',
+                month: const AdminFinanceTotals(
+                  inflowBrl: 0,
+                  inflowCount: 0,
+                  outflowBrl: 2293.81,
+                  outflowCount: 7,
+                ),
+                monthBalanceBrl: -2293.81,
+                accumulatedBalanceBrl: -2293.81,
+                accumulatedThrough: DateTime.utc(2026, 11, 13),
+                daily: const [],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
-    expect(find.text('Incompleta'), findsNothing);
-    expect(find.text(formatBrl(34.9)), findsWidgets);
+    await tester.pump();
+    final value = tester.widget<Text>(find.text(formatBrl(2293.81)).first);
+    expect(value.maxLines, 1);
+    expect(value.softWrap, isFalse);
+  });
+
+  testWidgets('nome da conta mobile fica inteiro em uma linha', (tester) async {
+    tester.view.physicalSize = const Size(360, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const fullName = 'Thiago Fernandes Caetano';
+    final api = FakeAdminApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AccountsMobileAccountCard(
+            account: AdminAccount(
+              id: 'u1',
+              name: fullName,
+              email: 'thiago@after.local',
+              role: 'USER',
+              state: 'SP',
+              city: 'São José do Rio Preto',
+              createdAt: DateTime.utc(2026, 11, 13),
+              ageBand: 'AGE_19_35',
+            ),
+            isVenue: false,
+            controller: AccountsController(api),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final name = tester.widget<Text>(find.text(fullName));
+    expect(name.maxLines, 1);
+    expect(name.softWrap, isFalse);
+    final nameBox = tester.getRect(find.text(fullName));
+    final cardBox = tester.getRect(find.byType(AccountsMobileAccountCard));
+    expect(nameBox.width, lessThanOrEqualTo(cardBox.width));
+    expect(nameBox.height, lessThan(28));
+    final emailY = tester.getTopLeft(find.text('thiago@after.local')).dy;
+    final ageY = tester.getTopLeft(find.text('19 – 35')).dy;
+    expect((emailY - ageY).abs(), lessThan(8));
+  });
+
+  testWidgets('filtros de denúncia ficam em dois grupos', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = FakeAdminApi();
+    await tester.pumpWidget(
+      _app(
+        providers: [
+          Provider<AdminApi>.value(value: api),
+          ChangeNotifierProvider(create: (_) => ReportsController(api)),
+        ],
+        home: const Scaffold(body: ReportsScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Status'), findsOneWidget);
+    expect(find.text('Tipo'), findsOneWidget);
+    expect(find.text('Pendentes'), findsWidgets);
+    expect(find.text('Estabelecimento'), findsOneWidget);
+    final statusY = tester.getTopLeft(find.text('Status')).dy;
+    final tipoY = tester.getTopLeft(find.text('Tipo')).dy;
+    expect(tipoY, greaterThan(statusY));
   });
 
   testWidgets('accounts empty state', (tester) async {

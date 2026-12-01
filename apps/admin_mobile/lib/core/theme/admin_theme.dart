@@ -123,19 +123,21 @@ class AdminTheme {
         surfaceTintColor: Colors.transparent,
         indicatorColor: orange.withValues(alpha: 0.14),
         elevation: 0,
-        height: 72,
+        height: 68,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontFamily: fontFamily,
-            fontSize: 12,
+            fontSize: 10,
+            height: 1.1,
+            letterSpacing: -0.2,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? orange : textSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           return IconThemeData(
-            size: 24,
+            size: 22,
             color: states.contains(WidgetState.selected)
                 ? orange
                 : textSecondary,

@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/formatters/admin_formatters.dart';
-import '../../core/router/admin_navigation.dart';
 import '../../core/theme/admin_theme.dart';
 import '../../core/widgets/admin_layout.dart';
 import '../../core/widgets/status_body.dart';
-import '../../data/admin_coupon.dart';
-import 'coupon_detail_screen.dart';
 import 'coupon_form_screen.dart';
 import 'coupons_controller.dart';
 import 'coupons_overview.dart';
@@ -20,6 +16,8 @@ class CouponsScreen extends StatefulWidget {
 }
 
 class _CouponsScreenState extends State<CouponsScreen> {
+  final _search = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -29,33 +27,80 @@ class _CouponsScreenState extends State<CouponsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final controller = context.watch<CouponsController>();
-    return AdminScrollPage(
-      title: 'Cupons',
-      subtitle: 'Gerencie cupons de créditos e de desconto',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openCreate({
+    required bool wide,
+    required CouponsController controller,
+  }) async {
+    if (wide) {
+      final created = await Navigator.of(context, rootNavigator: true).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => const CouponFormScreen(),
+        ),
+      );
+      if (created == true && mounted) {
+        await controller.load();
+      }
+      return;
+    }
+    final created = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AdminTheme.pageBackground,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.92,
+        minChildSize: 0.5,
+        maxChildSize: 0.96,
+        builder: (context, scrollController) => ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          child: const CouponFormScreen(),
+        ),
+      ),
+    );
+    if (created == true && mounted) {
+      await controller.load();
+    }
+  }
+
+  Widget _listPane(CouponsController controller, {required bool wide}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: SizedBox(
+            height: 48,
             child: FilledButton.icon(
-              onPressed: () async {
-                final created = await pushAdminPage<bool>(
-                  context,
-                  location: '/cupons/novo',
-                  builder: (_) => const CouponFormScreen(),
-                );
-                if (created == true && context.mounted) {
-                  await context.read<CouponsController>().load();
-                }
-              },
+              onPressed: () => _openCreate(wide: wide, controller: controller),
+              style: FilledButton.styleFrom(
+                backgroundColor: AdminTheme.orange,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
               icon: const Icon(Icons.add),
-              label: const Text('Novo cupom'),
+              label: const Text(
+                'Novo cupom',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          AdminFilterChipRow(
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               AdminFilterChip(
                 label: 'Todos',
@@ -79,19 +124,57 @@ class _CouponsScreenState extends State<CouponsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          _list(controller),
-        ],
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: TextField(
+            controller: _search,
+            onChanged: controller.setQuery,
+            decoration: InputDecoration(
+              hintText: 'Buscar por código...',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: AdminTheme.background,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AdminTheme.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AdminTheme.border),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _list(controller, wide: wide),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<CouponsController>();
+    return AdminScrollPage(
+      title: 'Cupons',
+      subtitle: 'Gerencie cupons de créditos e de desconto',
+      onRefresh: () => controller.load(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= kAdminDesktopBreakpoint;
+          return _listPane(controller, wide: wide);
+        },
       ),
     );
   }
 
-  Widget _list(CouponsController controller) {
+  Widget _list(CouponsController controller, {required bool wide}) {
     final items = controller.visibleItems;
-    if (controller.loading && items.isEmpty) {
+    if (controller.loading && controller.items.isEmpty) {
       return const StatusBody.loading(message: 'Carregando cupons...');
     }
-    if (controller.error != null && items.isEmpty) {
+    if (controller.error != null && controller.items.isEmpty) {
       return StatusBody.error(message: controller.error!, onRetry: controller.load);
     }
     if (items.isEmpty) {
@@ -100,136 +183,29 @@ class _CouponsScreenState extends State<CouponsScreen> {
         message: 'Crie um cupom de créditos ou de desconto na compra.',
       );
     }
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        if (notification.metrics.pixels > notification.metrics.maxScrollExtent - 240) {
-          controller.load(refresh: false);
-        }
-        return false;
-      },
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        itemCount: items.length + (controller.loadingMore ? 1 : 0),
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          if (index >= items.length) {
-            return const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()));
-          }
-          final coupon = items[index];
-          return _CouponCard(
-            coupon: coupon,
-            onTap: () async {
-              await pushAdminPage<void>(
-                context,
-                location: '/cupons/${Uri.encodeComponent(coupon.id)}',
-                builder: (_) => CouponDetailScreen(id: coupon.id),
-              );
-              if (context.mounted) await context.read<CouponsController>().load();
-            },
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _CouponCard extends StatelessWidget {
-  const _CouponCard({required this.coupon, required this.onTap});
-
-  final AdminCoupon coupon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = couponAccent(coupon);
-    final statusColor = switch (coupon.statusLabel) {
-      'Ativo' => AdminTheme.green,
-      'Expirado' => AdminTheme.pink,
-      _ => AdminTheme.textSecondary,
-    };
-    return AdminCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AdminTheme.radiusLg),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                couponIcon(coupon),
-                color: accent,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        coupon.code,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          coupon.statusLabel,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: statusColor,
-                          ),
-                        ),
-                      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: wide
+              ? CouponsTable(coupons: items)
+              : Column(
+                  children: [
+                    for (final coupon in items) ...[
+                      CouponMobileCard(coupon: coupon),
+                      const SizedBox(height: 10),
                     ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${couponCreditsLabel(coupon)} · ${couponTypeLabel(coupon)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _usage(coupon),
-                    style: const TextStyle(color: AdminTheme.textSecondary, fontSize: 12),
-                  ),
-                  Text(
-                    _window(coupon),
-                    style: const TextStyle(color: AdminTheme.textSecondary, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.more_vert, color: AdminTheme.textSecondary),
-          ],
+                  ],
+                ),
         ),
-      ),
+        if (controller.loading)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          ),
+        CouponsPaginationBar(controller: controller),
+      ],
     );
-  }
-
-  String _usage(AdminCoupon coupon) {
-    final limit = coupon.maxRedemptions?.toString() ?? 'sem limite';
-    return '${coupon.redemptionCount} de $limit utilizações';
-  }
-
-  String _window(AdminCoupon coupon) {
-    final start = coupon.startsAt == null ? 'já' : formatDate(coupon.startsAt);
-    final end = coupon.expiresAt == null ? 'sem validade' : formatDate(coupon.expiresAt);
-    return 'De $start até $end';
   }
 }

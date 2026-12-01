@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_client.dart';
 import '../../data/admin_account.dart';
+import '../../data/admin_account_deletion.dart';
 import '../../data/admin_accounts_stats.dart';
 import '../../data/admin_api.dart';
 import '../../data/admin_city_scope.dart';
@@ -14,8 +15,10 @@ class AccountsController extends ChangeNotifier {
   final AdminApi api;
 
   final List<AdminAccount> items = [];
+  final List<AdminAccountDeletionEntry> deletionItems = [];
   String query = '';
   String? role = 'USER';
+  String? deletionStatus;
   int totalUsers = 0;
   int totalVenues = 0;
   AdminCityScope? selectedCity;
@@ -23,6 +26,8 @@ class AccountsController extends ChangeNotifier {
   bool loadingCities = false;
   int page = 1;
   int totalPages = 1;
+  int totalItems = 0;
+  int pageLimit = 20;
   bool loading = false;
   bool loadingMore = false;
   bool loadingStats = false;
@@ -30,6 +35,8 @@ class AccountsController extends ChangeNotifier {
   AdminAccountsStats? stats;
 
   Timer? _debounce;
+
+  bool get isDeletionView => deletionStatus != null;
 
   Future<void> loadCityOptions() async {
     loadingCities = true;
@@ -50,6 +57,7 @@ class AccountsController extends ChangeNotifier {
   }
 
   Future<void> loadStats() async {
+    if (isDeletionView) return;
     loadingStats = true;
     notifyListeners();
     try {
@@ -70,7 +78,7 @@ class AccountsController extends ChangeNotifier {
   Future<void> load({bool refresh = true}) async {
     if (refresh) {
       page = 1;
-      loading = items.isEmpty;
+      loading = isDeletionView ? deletionItems.isEmpty : items.isEmpty;
       error = null;
       notifyListeners();
     } else {
@@ -79,23 +87,46 @@ class AccountsController extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final result = await api.accounts(
-        page: refresh ? 1 : page + 1,
-        role: role,
-        query: query,
-        city: selectedCity?.city,
-        state: selectedCity?.state,
-      );
-      if (refresh) {
-        items
-          ..clear()
-          ..addAll(result.items);
-        page = result.page;
+      if (isDeletionView) {
+        final result = await api.accountDeletions(
+          status: deletionStatus!,
+          page: refresh ? 1 : page + 1,
+          role: role,
+          query: query,
+        );
+        if (refresh) {
+          deletionItems
+            ..clear()
+            ..addAll(result.items);
+          page = result.page;
+        } else {
+          deletionItems.addAll(result.items);
+          page = result.page;
+        }
+        totalPages = result.totalPages;
+        totalItems = result.total;
+        pageLimit = result.limit;
       } else {
-        items.addAll(result.items);
-        page = result.page;
+        final result = await api.accounts(
+          page: refresh ? 1 : page + 1,
+          role: role,
+          query: query,
+          city: selectedCity?.city,
+          state: selectedCity?.state,
+        );
+        if (refresh) {
+          items
+            ..clear()
+            ..addAll(result.items);
+          page = result.page;
+        } else {
+          items.addAll(result.items);
+          page = result.page;
+        }
+        totalPages = result.totalPages;
+        totalItems = result.total;
+        pageLimit = result.limit;
       }
-      totalPages = result.totalPages;
       error = null;
     } on ApiException catch (e) {
       error = e.message;
@@ -104,7 +135,7 @@ class AccountsController extends ChangeNotifier {
       loadingMore = false;
       notifyListeners();
     }
-    if (refresh && error == null) {
+    if (refresh && error == null && !isDeletionView) {
       await loadStats();
     }
   }
@@ -121,7 +152,19 @@ class AccountsController extends ChangeNotifier {
   }
 
   void setRoleTab(String value) {
+    deletionStatus = null;
     role = value;
+    load();
+  }
+
+  void setDeletionView(String status) {
+    deletionStatus = status;
+    load();
+  }
+
+  void clearDeletionView() {
+    if (deletionStatus == null) return;
+    deletionStatus = null;
     load();
   }
 
@@ -134,6 +177,51 @@ class AccountsController extends ChangeNotifier {
     query = value;
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), load);
+  }
+
+  Future<void> goToPage(int targetPage) async {
+    if (targetPage < 1 || targetPage > totalPages || targetPage == page) return;
+    loading = items.isEmpty && deletionItems.isEmpty;
+    error = null;
+    notifyListeners();
+    try {
+      if (isDeletionView) {
+        final result = await api.accountDeletions(
+          status: deletionStatus!,
+          page: targetPage,
+          role: role,
+          query: query,
+        );
+        deletionItems
+          ..clear()
+          ..addAll(result.items);
+        page = result.page;
+        totalPages = result.totalPages;
+        totalItems = result.total;
+        pageLimit = result.limit;
+      } else {
+        final result = await api.accounts(
+          page: targetPage,
+          role: role,
+          query: query,
+          city: selectedCity?.city,
+          state: selectedCity?.state,
+        );
+        items
+          ..clear()
+          ..addAll(result.items);
+        page = result.page;
+        totalPages = result.totalPages;
+        totalItems = result.total;
+        pageLimit = result.limit;
+      }
+      error = null;
+    } on ApiException catch (e) {
+      error = e.message;
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
   }
 
   @override

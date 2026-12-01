@@ -32,7 +32,10 @@ void main() {
     expect(dashboard.recentSales.first.provider, 'pix');
     expect(dashboard.warnings, isEmpty);
     expect(dashboard.insights.reportsCreated, 7);
+    expect(dashboard.insights.reportsPending, 2);
     expect(dashboard.insights.topCitiesNewAccounts.first.city, 'Curitiba');
     expect(dashboard.insights.topVenueCategories.first.category, 'Restaurante');
+    expect(dashboard.insights.topCitiesRegistered.first.count, 40);
+    expect(dashboard.insights.topVenueCategoriesRegistered.first.count, 20);
   });
 }

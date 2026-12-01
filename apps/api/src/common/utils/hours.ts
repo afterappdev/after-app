@@ -4,7 +4,12 @@ export const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as con
 
 export type DayKey = (typeof DAY_KEYS)[number];
 
-type DayHours = { open?: string; close?: string; closed?: boolean };
+type DayHours = {
+  open?: string;
+  close?: string;
+  closed?: boolean;
+  periods?: { open?: string; close?: string }[];
+};
 
 const WEEKDAY_SHORT: Record<string, DayKey> = {
   sun: 'sun',
@@ -61,11 +66,51 @@ export function previousDayKey(key: DayKey): DayKey {
   return DAY_KEYS[(index + 6) % 7];
 }
 
+function slotsForDay(day: DayHours | undefined): { open: string; close: string }[] {
+  if (!day || day.closed === true) return [];
+  const periods = day.periods;
+  if (Array.isArray(periods) && periods.length > 0) {
+    const slots: { open: string; close: string }[] = [];
+    for (const period of periods) {
+      const open = period.open?.trim() ?? '';
+      const close = period.close?.trim() ?? '';
+      if (!open || !close) continue;
+      slots.push({ open, close });
+    }
+    return slots;
+  }
+  const open = day.open?.trim() ?? '';
+  const close = day.close?.trim() ?? '';
+  if (open && close) return [{ open, close }];
+  return [];
+}
+
+function isWithinSlot(
+  open: string,
+  close: string,
+  currentMinutes: number,
+  sameDayOnly: boolean,
+): boolean | null {
+  const openMin = parseHm(open);
+  const closeMin = parseHm(close);
+  if (openMin === null || closeMin === null) return null;
+  if (openMin === closeMin) return false;
+  if (closeMin < openMin) {
+    if (sameDayOnly) return currentMinutes >= openMin;
+    return currentMinutes < closeMin;
+  }
+  if (sameDayOnly) {
+    return currentMinutes >= openMin && currentMinutes < closeMin;
+  }
+  return false;
+}
+
 /**
  * hoursJson example:
  * {
  *   "mon": { "open": "10:00", "close": "22:00" },
  *   "tue": { "open": "10:00", "close": "22:00" },
+ *   "wed": { "closed": false, "periods": [{ "open": "11:00", "close": "14:30" }, { "open": "18:00", "close": "23:00" }] },
  *   "sun": { "closed": true }
  * }
  */
@@ -81,59 +126,32 @@ export function computeIsOpen(
   const wall = businessWallClock(now);
   const current = wall.hour * 60 + wall.minute;
 
-  if (isOpenFromPreviousOvernight(map[previousDayKey(wall.weekday)], current)) {
-    return true;
+  const previousSlots = slotsForDay(map[previousDayKey(wall.weekday)]);
+  for (const slot of previousSlots) {
+    const overnight = isWithinSlot(slot.open, slot.close, current, false);
+    if (overnight === true) return true;
   }
 
   const day = map[wall.weekday];
   if (!day) {
     return null;
   }
-  return isOpenOnCalendarDay(day, current);
-}
+  if (day.closed === true) {
+    return false;
+  }
 
-function isOpenFromPreviousOvernight(
-  previous: DayHours | undefined,
-  currentMinutes: number,
-): boolean {
-  if (!previous || previous.closed) {
-    return false;
-  }
-  if (!previous.open || !previous.close) {
-    return false;
-  }
-  const open = parseHm(previous.open);
-  const close = parseHm(previous.close);
-  if (open === null || close === null) {
-    return false;
-  }
-  if (close >= open) {
-    return false;
-  }
-  return currentMinutes < close;
-}
-
-function isOpenOnCalendarDay(
-  day: DayHours,
-  currentMinutes: number,
-): boolean | null {
-  if (day.closed) {
-    return false;
-  }
-  if (!day.open || !day.close) {
+  const slots = slotsForDay(day);
+  if (slots.length === 0) {
     return null;
   }
 
-  const open = parseHm(day.open);
-  const close = parseHm(day.close);
-  if (open === null || close === null) {
-    return null;
+  let sawNull = false;
+  for (const slot of slots) {
+    const state = isWithinSlot(slot.open, slot.close, current, true);
+    if (state === true) return true;
+    if (state === null) sawNull = true;
   }
-
-  if (close < open) {
-    return currentMinutes >= open;
-  }
-  return currentMinutes >= open && currentMinutes < close;
+  return sawNull ? null : false;
 }
 
 export function parseWallClockHm(value: string): number | null {

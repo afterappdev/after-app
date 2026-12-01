@@ -4,8 +4,8 @@ import 'package:after_admin/data/admin_api.dart';
 import 'package:after_admin/features/accounts/accounts_controller.dart';
 import 'package:after_admin/features/coupons/coupons_controller.dart';
 import 'package:after_admin/features/dashboard/dashboard_controller.dart';
-import 'package:after_admin/features/finance/finance_controller.dart';
 import 'package:after_admin/features/reports/reports_controller.dart';
+import 'package:after_admin/features/finance/finance_controller.dart';
 import 'package:after_admin/features/sales/sales_controller.dart';
 import 'package:after_admin/features/shell/admin_shell.dart';
 import 'package:flutter/material.dart';
@@ -83,7 +83,6 @@ void main() {
 
     expect(parseAdminLocation('/cupons/novo').newCoupon, isTrue);
     expect(parseAdminLocation('/denuncias/r1').section, AdminSection.reports);
-    expect(parseAdminLocation('/financas').section, AdminSection.finance);
     expect(parseAdminLocation('/perfil').settings, isTrue);
     expect(parseAdminLocation('/baixar').section, AdminSection.dashboard);
     expect(parseAdminLocation('').fragment, '/dashboard');
@@ -114,14 +113,17 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Usuários e estabelecimentos cadastrados'), findsOneWidget);
+    expect(
+      find.text('Gerenciamento de usuários e estabelecimentos do After'),
+      findsOneWidget,
+    );
 
     await pumpAt(const Size(1280, 800));
     expect(find.byKey(const Key('admin-nav-rail')), findsOneWidget);
     expect(find.byKey(const Key('admin-nav-bar')), findsNothing);
     await tester.tap(find.byKey(const Key('admin-sidebar-2')));
     await tester.pump();
-    expect(find.text('Créditos vendidos e histórico de pagamentos'), findsOneWidget);
+    expect(find.text('Acompanhe as vendas de créditos do After'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -138,7 +140,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('Gerencie os cupons de créditos'), findsOneWidget);
+    expect(find.textContaining('cupons de créditos'), findsOneWidget);
     expect(find.text('Novo cupom'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

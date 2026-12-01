@@ -1,14 +1,5 @@
 import 'json_util.dart';
 
-enum AdminCouponKind { creditGrant, purchaseDiscount }
-
-AdminCouponKind adminCouponKindFromApi(String? raw) {
-  if (raw?.toUpperCase() == 'PURCHASE_DISCOUNT') {
-    return AdminCouponKind.purchaseDiscount;
-  }
-  return AdminCouponKind.creditGrant;
-}
-
 enum AdminCouponCreditKind { common, vip }
 
 AdminCouponCreditKind adminCouponCreditKindFromApi(String? raw) {
@@ -22,18 +13,36 @@ extension AdminCouponCreditKindLabels on AdminCouponCreditKind {
   String get apiValue => this == AdminCouponCreditKind.vip ? 'VIP' : 'COMMON';
 }
 
+enum AdminCouponKind { creditGrant, purchaseDiscount }
+
+AdminCouponKind adminCouponKindFromApi(String? raw) {
+  if (raw?.toUpperCase() == 'PURCHASE_DISCOUNT') {
+    return AdminCouponKind.purchaseDiscount;
+  }
+  return AdminCouponKind.creditGrant;
+}
+
+extension AdminCouponKindLabels on AdminCouponKind {
+  String get label =>
+      this == AdminCouponKind.purchaseDiscount ? 'Desconto na compra' : 'Bônus de créditos';
+
+  String get apiValue =>
+      this == AdminCouponKind.purchaseDiscount ? 'PURCHASE_DISCOUNT' : 'CREDIT_GRANT';
+}
+
 enum AdminPurchaseDiscountType { percent, fixedBrl }
 
 AdminPurchaseDiscountType adminPurchaseDiscountTypeFromApi(String? raw) {
-  if (raw?.toUpperCase() == 'FIXED_BRL') {
-    return AdminPurchaseDiscountType.fixedBrl;
-  }
+  if (raw?.toUpperCase() == 'FIXED_BRL') return AdminPurchaseDiscountType.fixedBrl;
   return AdminPurchaseDiscountType.percent;
 }
 
 extension AdminPurchaseDiscountTypeLabels on AdminPurchaseDiscountType {
+  String get label =>
+      this == AdminPurchaseDiscountType.percent ? 'Percentual' : 'Valor fixo';
+
   String get apiValue =>
-      this == AdminPurchaseDiscountType.fixedBrl ? 'FIXED_BRL' : 'PERCENT';
+      this == AdminPurchaseDiscountType.percent ? 'PERCENT' : 'FIXED_BRL';
 }
 
 class AdminCoupon {
@@ -79,6 +88,20 @@ class AdminCoupon {
     return 'Ativo';
   }
 
+  String get benefitLabel {
+    if (kind == AdminCouponKind.purchaseDiscount) {
+      if (discountType == AdminPurchaseDiscountType.percent && discountPercent != null) {
+        return '$discountPercent% de desconto na compra';
+      }
+      if (discountAmountBrl != null) {
+        return 'R\$ ${discountAmountBrl!.toStringAsFixed(2)} de desconto na compra';
+      }
+      return 'Desconto na compra';
+    }
+    final credits = creditAmount ?? 0;
+    return '$credits crédito(s) · ${creditKind.label}';
+  }
+
   factory AdminCoupon.fromJson(Map<String, dynamic> json) {
     return AdminCoupon(
       id: asString(json['id']),
@@ -118,9 +141,9 @@ class AdminCouponRedemption {
     this.creditAmount,
     this.creditKind = AdminCouponCreditKind.common,
     this.discountAmountBrl,
+    this.purchaseId,
     required this.redeemedAt,
     this.city,
-    this.purchaseId,
   });
 
   final String id;

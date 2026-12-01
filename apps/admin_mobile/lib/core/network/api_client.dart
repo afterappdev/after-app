@@ -162,7 +162,19 @@ class ApiClient {
     if (message is List) {
       return message.map((item) => item.toString()).join(', ');
     }
+    if (message is Map) {
+      final text = message['message']?.toString() ?? '';
+      final missing = message['missing'];
+      if (missing is List && missing.isNotEmpty) {
+        return '$text: ${missing.join('; ')}';
+      }
+      return text;
+    }
     if (message != null) return message.toString();
+    final missing = body['missing'];
+    if (missing is List && missing.isNotEmpty) {
+      return missing.map((item) => item.toString()).join('; ');
+    }
     return '';
   }
 }

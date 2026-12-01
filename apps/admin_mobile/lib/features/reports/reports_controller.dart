@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/formatters/admin_formatters.dart';
 import '../../core/network/api_client.dart';
 import '../../data/admin_api.dart';
 import '../../data/admin_report.dart';
@@ -9,19 +10,42 @@ import '../../data/admin_report.dart';
 class ReportsController extends ChangeNotifier {
   ReportsController(this.api);
 
+  static const int listPageSize = 8;
+
   final AdminApi api;
 
   final List<AdminReport> items = [];
   String? status = 'PENDING';
   String? targetType;
+  String query = '';
   int page = 1;
   int totalPages = 1;
+  int totalItems = 0;
+  int pageLimit = listPageSize;
   bool loading = false;
-  bool loadingMore = false;
   String? error;
   int pendingTotal = 0;
   int reviewingTotal = 0;
   int resolvedTotal = 0;
+  Timer? _debounce;
+
+  List<AdminReport> get visibleItems {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return items;
+    return items.where((report) {
+      final haystack = [
+        report.id,
+        report.targetId,
+        report.targetLabel,
+        report.description,
+        report.reporterName,
+        report.reporterId,
+        reportReasonLabel(report.reason),
+        reportTargetLabel(report.targetType),
+      ].whereType<String>().join(' ').toLowerCase();
+      return haystack.contains(normalized);
+    }).toList();
+  }
 
   Future<void> loadSummary() async {
     try {
@@ -37,41 +61,44 @@ class ReportsController extends ChangeNotifier {
     }
   }
 
-  Future<void> load({bool refresh = true}) async {
-    if (refresh) {
+  Future<void> load({bool refresh = true, int? targetPage}) async {
+    final pageToLoad = targetPage ?? (refresh ? 1 : page);
+    if (refresh && targetPage == null) {
       page = 1;
       loading = items.isEmpty;
       error = null;
       notifyListeners();
     } else {
-      if (loadingMore || page >= totalPages) return;
-      loadingMore = true;
+      loading = true;
+      error = null;
       notifyListeners();
     }
     try {
       final result = await api.reports(
-        page: refresh ? 1 : page + 1,
+        page: pageToLoad,
+        limit: listPageSize,
         status: status,
         targetType: targetType,
       );
-      if (refresh) {
-        items
-          ..clear()
-          ..addAll(result.items);
-        page = result.page;
-      } else {
-        items.addAll(result.items);
-        page = result.page;
-      }
+      items
+        ..clear()
+        ..addAll(result.items);
+      page = result.page;
       totalPages = result.totalPages;
+      totalItems = result.total;
+      pageLimit = result.limit;
       error = null;
     } on ApiException catch (e) {
       error = e.message;
     } finally {
       loading = false;
-      loadingMore = false;
       notifyListeners();
     }
+  }
+
+  Future<void> goToPage(int targetPage) async {
+    if (targetPage < 1 || targetPage > totalPages || targetPage == page) return;
+    await load(refresh: false, targetPage: targetPage);
   }
 
   void setStatus(String? value) {
@@ -84,12 +111,29 @@ class ReportsController extends ChangeNotifier {
     load();
   }
 
+  void setQuery(String value) {
+    query = value;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), notifyListeners);
+  }
+
+  Future<void> refreshAll() async {
+    await loadSummary();
+    await load();
+  }
+
   Future<void> reportUpdated(AdminReportDetail detail) async {
     final index = items.indexWhere((item) => item.id == detail.id);
     if (index >= 0) {
       items[index] = detail;
       notifyListeners();
     }
-    await load();
+    await refreshAll();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
   }
 }

@@ -14,6 +14,15 @@ String asString(Object? value, {String fallback = ''}) {
   return value.toString();
 }
 
+bool asBool(Object? value, {bool fallback = false}) {
+  if (value is bool) return value;
+  if (value == null) return fallback;
+  final normalized = value.toString().toLowerCase();
+  if (normalized == 'true' || normalized == '1') return true;
+  if (normalized == 'false' || normalized == '0') return false;
+  return fallback;
+}
+
 DateTime? asDateTime(Object? value) {
   if (value is DateTime) return value;
   if (value == null) return null;
