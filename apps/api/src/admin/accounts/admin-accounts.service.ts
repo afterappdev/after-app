@@ -189,7 +189,7 @@ export class AdminAccountsService {
             logoUrl: true,
             coverUrl: true,
             createdAt: true,
-            wallet: { select: { balance: true } },
+            wallet: { select: { balance: true, vipBalance: true } },
           },
         },
       },
@@ -224,6 +224,7 @@ export class AdminAccountsService {
               coverUrl: primary.coverUrl,
               createdAt: primary.createdAt,
               creditBalance: primary.wallet?.balance ?? 0,
+              vipCreditBalance: primary.wallet?.vipBalance ?? 0,
             }
           : null;
       })(),

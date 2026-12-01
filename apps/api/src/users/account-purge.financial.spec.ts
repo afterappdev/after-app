@@ -65,6 +65,9 @@ function prismaMock(handlers: {
     vipCreditEntry: {
       count: jest.fn().mockResolvedValue(handlers.vip ?? 0),
     },
+    adminCreditGrant: {
+      count: jest.fn().mockResolvedValue(handlers.adminGrants ?? 0),
+    },
   };
 }
 
@@ -104,6 +107,12 @@ describe('account-purge.financial', () => {
     const prisma = prismaMock({ refundReview: 1 });
     const reasons = await listFinancialPurgeBlockers(prisma as never, 'u1');
     expect(reasons).toContain('refund_signal_under_review');
+  });
+
+  it('bloqueia hard purge quando há concessão administrativa', async () => {
+    const prisma = prismaMock({ adminGrants: 1 });
+    const reasons = await listFinancialPurgeBlockers(prisma as never, 'u1');
+    expect(reasons).toContain('admin_credit_grant_retained');
   });
 
   it('sem venue não bloqueia', async () => {

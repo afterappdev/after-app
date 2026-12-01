@@ -174,6 +174,7 @@ model User {
   /// Bumped when global session invalidation occurs; normal JWTs carry claim sv.
   sessionVersion            Int                      @default(0)
   adminFinanceEntriesCreated AdminFinanceEntry[]
+  adminCreditGrantsIssued    AdminCreditGrant[]   @relation("AdminCreditGrantAdmin")
   eventoChecks               EventoUserCheck[]
   /// True for the internal holder of standard (unclaimed) venue profiles.
   systemAccount              Boolean                  @default(false)
@@ -208,6 +209,28 @@ enum AdminFinanceCategory {
 }
 
 /// Manual admin ledger rows (entrada/saída). Sales still come from CreditPurchase.
+/// Free administrative credit grants. Not a purchase; excluded from sales and finance ledger.
+model AdminCreditGrant {
+  id               String   @id @default(cuid())
+  idempotencyKey   String   @unique
+  venueId          String
+  venue            Venue    @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  adminId          String
+  admin            User     @relation("AdminCreditGrantAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+  commonCredits    Int      @default(0)
+  vipCredits       Int      @default(0)
+  reason           String
+  balanceBefore    Int
+  balanceAfter     Int
+  vipBalanceBefore Int
+  vipBalanceAfter  Int
+  createdAt        DateTime @default(now())
+
+  @@index([venueId, createdAt])
+  @@index([adminId, createdAt])
+  @@index([createdAt])
+}
+
 model AdminFinanceEntry {
   id          String                 @id @default(cuid())
   direction   AdminFinanceDirection
@@ -374,6 +397,7 @@ model Venue {
   creditLedgerEntries CreditLedgerEntry[]
   vipCreditEntries    VipCreditEntry[]
   welcomeCreditVenueProvision WelcomeCreditVenueProvision?
+  adminCreditGrants           AdminCreditGrant[]
 
   @@index([ownerUserId])
   @@index([documentType, documentDigits])

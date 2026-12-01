@@ -111,6 +111,14 @@ export async function assessFinancialPurge(
     if (vipEntries > 0) {
       notes.push('vip_credit_retained');
     }
+
+    const adminGrants = await prisma.adminCreditGrant.count({
+      where: { venueId: venue.id },
+    });
+    if (adminGrants > 0) {
+      blockers.push('admin_credit_grant_retained');
+      notes.push('admin_credit_grant_retained');
+    }
   }
 
   return {

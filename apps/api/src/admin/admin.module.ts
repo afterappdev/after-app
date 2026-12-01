@@ -28,6 +28,9 @@ import { AdminVenueProfileService } from './venues/admin-venue-profile.service';
 import { AdminStandardVenueController } from './venues/admin-standard-venue.controller';
 import { AdminStandardVenueService } from './venues/admin-standard-venue.service';
 import { VenuesModule } from '../venues/venues.module';
+import { CreditsModule } from '../credits/credits.module';
+import { AdminCreditGrantsController } from './credit-grants/admin-credit-grants.controller';
+import { AdminCreditGrantsService } from './credit-grants/admin-credit-grants.service';
 
 @Module({
   imports: [
@@ -38,6 +41,7 @@ import { VenuesModule } from '../venues/venues.module';
     CouponsModule,
     AdminStoreMetricsModule,
     VenuesModule,
+    CreditsModule,
   ],
   controllers: [
     AdminAuthController,
@@ -52,6 +56,7 @@ import { VenuesModule } from '../venues/venues.module';
     AdminEventoController,
     AdminVenueProfileController,
     AdminStandardVenueController,
+    AdminCreditGrantsController,
   ],
   providers: [
     RolesGuard,
@@ -64,6 +69,7 @@ import { VenuesModule } from '../venues/venues.module';
     AdminEventoService,
     AdminVenueProfileService,
     AdminStandardVenueService,
+    AdminCreditGrantsService,
   ],
 })
 export class AdminModule {}
