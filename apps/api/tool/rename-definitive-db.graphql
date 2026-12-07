@@ -1,0 +1,9 @@
+mutation RenameDefinitiveDb {
+  serviceUpdate(
+    id: "8ed47105-18d9-49b8-8855-1bd52ead9189"
+    input: { name: "after-db-definitive" }
+  ) {
+    id
+    name
+  }
+}

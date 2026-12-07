@@ -1,0 +1,143 @@
+{
+  "section": "tier_b_apply_24b18",
+  "authorization": "TIER_B_24B18_AUTHORIZED=yes",
+  "started_at": "2026-10-23T16:08:26.157Z",
+  "target": {
+    "name": "after-api-definitive",
+    "id": "da9dc018-2b77-408a-9318-52da8e0cb95c"
+  },
+  "source": {
+    "name": "after-app",
+    "id": "2b63b989-66a8-49ad-b10d-8602e9f90b69",
+    "read_only": true
+  },
+  "status": "completed",
+  "applied_literal": [
+    "APPLE_APP_APPLE_ID",
+    "APPLE_BUNDLE_ID",
+    "APPLE_KEY_ID",
+    "APPLE_PRIVATE_KEY",
+    "APPLE_SERVICE_ID",
+    "APPLE_SHARED_SECRET",
+    "APPLE_TEAM_ID",
+    "APPLE_TOKEN_ENCRYPTION_KEY",
+    "FIREBASE_SERVICE_ACCOUNT_JSON",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_IDS",
+    "GOOGLE_CLIENT_SECRET",
+    "GOOGLE_PLAY_PACKAGE_NAME",
+    "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON",
+    "MERCADO_PAGO_ACCESS_TOKEN",
+    "MERCADO_PAGO_PUBLIC_KEY",
+    "MERCADO_PAGO_WEBHOOK_SECRET",
+    "OAUTH_REDIRECT_ORIGINS",
+    "R2_ACCESS_KEY_ID",
+    "R2_ACCOUNT_ID",
+    "R2_BUCKET",
+    "R2_PUBLIC_URL",
+    "R2_SECRET_ACCESS_KEY",
+    "RESEND_API_KEY",
+    "RESEND_FROM"
+  ],
+  "applied_adapt": [
+    "PUBLIC_API_URL",
+    "PUBLIC_APP_URL",
+    "GOOGLE_REDIRECT_URI",
+    "APPLE_REDIRECT_URI"
+  ],
+  "omitted": [
+    "ADMIN_EMAIL",
+    "ADMIN_PASSWORD",
+    "SMTP_HOST",
+    "SMTP_USER",
+    "SMTP_PASSWORD",
+    "SMTP_PORT",
+    "SMTP_FROM"
+  ],
+  "tier_a_preserved": [
+    "DATABASE_URL",
+    "JWT_SECRET",
+    "NODE_ENV",
+    "MERCADO_PAGO_SANDBOX",
+    "WELCOME_CREDIT_HMAC_SECRET",
+    "PROMO_PUSH_ENABLED",
+    "CARD_REFUND_RECONCILE_ENABLED"
+  ],
+  "checks": [
+    {
+      "label": "after_literal_5",
+      "deployments": 0
+    },
+    {
+      "label": "after_literal_10",
+      "deployments": 0
+    },
+    {
+      "label": "after_literal_15",
+      "deployments": 0
+    },
+    {
+      "label": "after_literal_20",
+      "deployments": 0
+    },
+    {
+      "label": "after_literal_25",
+      "deployments": 0
+    },
+    {
+      "label": "after_literal_complete",
+      "deployments": 0
+    },
+    {
+      "label": "after_adapt_PUBLIC_API_URL",
+      "deployments": 0
+    },
+    {
+      "label": "after_adapt_PUBLIC_APP_URL",
+      "deployments": 0
+    },
+    {
+      "label": "after_adapt_GOOGLE_REDIRECT_URI",
+      "deployments": 0
+    },
+    {
+      "label": "after_adapt_APPLE_REDIRECT_URI",
+      "deployments": 0
+    }
+  ],
+  "public_urls_adapted": {
+    "PUBLIC_API_URL": "https://api.app-after.com.br",
+    "PUBLIC_APP_URL": "https://app-after.com.br",
+    "GOOGLE_REDIRECT_URI": "https://api.app-after.com.br/auth/google/callback",
+    "APPLE_REDIRECT_URI": "https://after-app-production.up.railway.app/auth/apple/web/callback"
+  },
+  "fingerprints": {
+    "before": {
+      "jwt": "931d04debb270de6",
+      "welcome": "c6591fc0d8b3f1fb",
+      "apple_token_encryption": "60b345dd9e4f425a"
+    },
+    "after": {
+      "jwt": "931d04debb270de6",
+      "welcome": "c6591fc0d8b3f1fb",
+      "apple_token_encryption": "60b345dd9e4f425a"
+    }
+  },
+  "errors": [],
+  "preflight": {
+    "prod_custom_keys": 40,
+    "def_custom_keys_before": 7,
+    "deployments_before": 0
+  },
+  "post": {
+    "def_custom_keys_after": 36,
+    "deployments_after": 0,
+    "expected_def_keys": 36
+  },
+  "finished_at": "2026-10-23T16:11:19.719Z",
+  "hold": {
+    "note": "Start command not queried via CLI; 0 deployments + Offline expected",
+    "deployments_zero": true
+  },
+  "go_24b18": "GO"
+}

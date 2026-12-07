@@ -1,0 +1,13 @@
+mutation ConfigureDefinitiveApiHold {
+  serviceInstanceUpdate(
+    serviceId: "da9dc018-2b77-408a-9318-52da8e0cb95c"
+    environmentId: "801b8662-cd4c-4a4c-966e-ccce208e0980"
+    input: {
+      rootDirectory: "apps/api"
+      buildCommand: "npm run build"
+      startCommand: "sh -c 'echo \"HOLD: T0 restore not applied — no migrate\" && exec sleep infinity'"
+      healthcheckPath: null
+      healthcheckTimeout: null
+    }
+  )
+}

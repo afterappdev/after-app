@@ -8,5 +8,6 @@ import { BannersService } from './banners.service';
   imports: [NotificationsModule, PromoPushModule],
   controllers: [BannersController],
   providers: [BannersService],
+  exports: [BannersService],
 })
 export class BannersModule {}

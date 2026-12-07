@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -31,17 +32,35 @@ class _CreditGrantScreenState extends State<CreditGrantScreen> {
   bool _submitting = false;
   String? _error;
   String? _pendingIdempotencyKey;
+  Timer? _searchDebounce;
+  static const _searchMinChars = 2;
 
   @override
   void initState() {
     super.initState();
+    _search.addListener(_onSearchTextChanged);
     if (widget.initialVenueId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadVenue(widget.initialVenueId!));
     }
   }
 
+  void _onSearchTextChanged() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      final q = _search.text.trim();
+      if (q.length < _searchMinChars) {
+        if (!mounted) return;
+        setState(() => _results = []);
+        return;
+      }
+      _runVenueSearch();
+    });
+  }
+
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _search.removeListener(_onSearchTextChanged);
     _search.dispose();
     _common.dispose();
     _vip.dispose();
@@ -185,6 +204,8 @@ class _CreditGrantScreenState extends State<CreditGrantScreen> {
     return AdminScrollPage(
       title: 'Conceder créditos',
       subtitle: 'Concessão administrativa gratuita (sem venda)',
+      disableHeaderTextSelection: true,
+      leading: const AdminSubpageBackButton(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -195,11 +216,19 @@ class _CreditGrantScreenState extends State<CreditGrantScreen> {
                 Expanded(
                   child: TextField(
                     controller: _search,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                     decoration: const InputDecoration(
                       labelText: 'Buscar estabelecimento',
                       hintText: 'Nome, cidade ou documento',
                     ),
                     onSubmitted: (_) => _runVenueSearch(),
+                    onChanged: (_) {
+                      if (_selected != null) {
+                        setState(() => _selected = null);
+                      }
+                    },
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -211,20 +240,77 @@ class _CreditGrantScreenState extends State<CreditGrantScreen> {
             ),
           ),
           if (_loadingVenues) const LinearProgressIndicator(minHeight: 2),
+          if (_search.text.trim().length >= _searchMinChars &&
+              !_loadingVenues &&
+              _results.isEmpty &&
+              _error == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Text(
+                'Nenhum estabelecimento encontrado.',
+                style: TextStyle(color: AdminTheme.textSecondary, fontSize: 13),
+              ),
+            ),
           if (_results.isNotEmpty)
-            ..._results.map(
-              (v) => ListTile(
-                title: Text(v.venueName),
-                subtitle: Text('${v.city}/${v.state}'),
-                trailing: Text(
-                  '${v.balance} · ${v.vipBalance} VIP',
-                  style: const TextStyle(fontSize: 12),
-                ),
-                selected: selected?.venueId == v.venueId,
-                onTap: () => setState(() {
-                  _selected = v;
-                  _pendingIdempotencyKey = null;
-                }),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _results.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 6),
+                itemBuilder: (context, index) {
+                  final v = _results[index];
+                  final isSelected = selected?.venueId == v.venueId;
+                  return Material(
+                    color: isSelected
+                        ? AdminTheme.orange.withValues(alpha: 0.1)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setState(() {
+                        _selected = v;
+                        _pendingIdempotencyKey = null;
+                        _search.text = v.venueName;
+                        _results = [v];
+                      }),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    v.venueName,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${v.city}/${v.state}',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AdminTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '${v.balance} · ${v.vipBalance} VIP',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           if (selected != null) ...[

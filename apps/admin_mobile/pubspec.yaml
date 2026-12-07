@@ -1,7 +1,7 @@
 name: after_admin
 description: "After Admin — painel privado do After"
 publish_to: "none"
-version: 1.0.0+2
+version: 1.0.0+4
 
 environment:
   sdk: ^3.12.2
@@ -20,6 +20,7 @@ dependencies:
   firebase_core: ^4.14.0
   firebase_messaging: ^16.6.0
   web: ^1.1.1
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:

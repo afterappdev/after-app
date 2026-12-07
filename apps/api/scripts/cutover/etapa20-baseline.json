@@ -1,0 +1,17 @@
+{
+  "users": 16,
+  "users_user": 15,
+  "users_admin": 1,
+  "users_venue": 0,
+  "venues": 0,
+  "purchases": 0,
+  "coupons": 1,
+  "redemptions": 2,
+  "reports": 10,
+  "fp_hash": "e5f6d4c2c5fbc833ff70d069ae41a94b",
+  "fp_email": "5c09e9602c6d7ecbdbf9e09ba79a56af",
+  "migrations": 35,
+  "cmu757_required": true,
+  "source_dump": "after-producao-etapa20-20261023.dump",
+  "generated_at": "2026-10-23T14:37:17.791Z"
+}

@@ -1,0 +1,56 @@
+{
+  "operation": "F_onda1",
+  "generated_at": "2026-10-23T15:43:11.202Z",
+  "preflight_before": {
+    "migrations_finished": 35,
+    "migrations_failed": 0,
+    "users": 16,
+    "coupons": 1,
+    "redemptions": 2,
+    "reports": 10,
+    "fp_hash": "e5f6d4c2c5fbc833ff70d069ae41a94b",
+    "homolog_users": 0,
+    "invalid_fks": 0
+  },
+  "post_validate": {
+    "migrations_finished": 35,
+    "migrations_failed": 0,
+    "users": 16,
+    "coupons": 1,
+    "redemptions": 2,
+    "reports": 10,
+    "fp_hash": "e5f6d4c2c5fbc833ff70d069ae41a94b",
+    "homolog_users": 0,
+    "invalid_fks": 0
+  },
+  "smoke_results": [
+    {
+      "url": "/locations/states",
+      "status": 200,
+      "expect": 200,
+      "ok": true
+    },
+    {
+      "url": "/locations/cities?q=Campinas",
+      "status": 200,
+      "expect": 200,
+      "ok": true
+    },
+    {
+      "url": "/admin/dashboard",
+      "status": 401,
+      "expect": 401,
+      "ok": true
+    },
+    {
+      "url": "/admin/accounts?page=1&limit=5",
+      "status": 401,
+      "expect": 401,
+      "ok": true
+    }
+  ],
+  "prod_migrations": 23,
+  "fp_before": "e5f6d4c2c5fbc833ff70d069ae41a94b",
+  "fp_after": "e5f6d4c2c5fbc833ff70d069ae41a94b",
+  "all_smoke_ok": true
+}

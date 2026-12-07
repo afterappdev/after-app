@@ -12,6 +12,7 @@ import 'package:after_admin/data/admin_report.dart';
 import 'package:after_admin/data/admin_sale.dart';
 import 'package:after_admin/data/admin_session.dart';
 import 'package:after_admin/data/admin_credit_grant.dart';
+import 'package:after_admin/data/admin_evento.dart';
 import 'package:after_admin/data/paginated.dart';
 
 class MemoryTokenStore implements TokenStore {
@@ -380,6 +381,55 @@ class FakeAdminApi implements AdminApi {
         totalCommonCredits: 0,
         totalVipCredits: 0,
       );
+
+  @override
+  Future<List<AdminEventoSection>> eventoSections() async => const [];
+
+  @override
+  Future<AdminEventoSnapshot> eventoUsers({String? section}) async =>
+      AdminEventoSnapshot(
+        sectionKey: section ?? '',
+        total: 0,
+        items: const [],
+        truncated: false,
+        checks: const {},
+        serverTime: DateTime.utc(2026, 12, 3),
+      );
+
+  @override
+  Future<AdminEventoSnapshot> eventoFeed({
+    required String since,
+    String? section,
+  }) async =>
+      AdminEventoSnapshot(
+        sectionKey: section ?? '',
+        total: 0,
+        items: const [],
+        truncated: false,
+        checks: const {},
+        serverTime: DateTime.utc(2026, 12, 3),
+      );
+
+  @override
+  Future<void> createVenuePublication({
+    required String venueId,
+    required String imageUrl,
+    required String title,
+    required String description,
+    required String tier,
+    required List<String> dates,
+    required bool pushEnabled,
+    required List<Map<String, String>> vipPublications,
+    required String creditMode,
+    required String idempotencyKey,
+  }) async {}
+
+  @override
+  Future<void> eventoSetChecked(
+    String userId, {
+    required bool checked,
+    String? section,
+  }) async {}
 }
 
 AdminDashboard sampleDashboard({

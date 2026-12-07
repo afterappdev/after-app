@@ -1,0 +1,17 @@
+query DefinitiveApiService {
+  service(id: "da9dc018-2b77-408a-9318-52da8e0cb95c") {
+    id
+    name
+  }
+  serviceInstance(
+    serviceId: "da9dc018-2b77-408a-9318-52da8e0cb95c"
+    environmentId: "801b8662-cd4c-4a4c-966e-ccce208e0980"
+  ) {
+    id
+    rootDirectory
+    startCommand
+    buildCommand
+    healthcheckPath
+    healthcheckTimeout
+  }
+}

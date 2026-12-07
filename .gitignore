@@ -42,3 +42,16 @@ apps/mobile/android/app/release
 # Prisma
 apps/api/prisma/*.db
 apps/api/prisma/*.db-journal
+
+# Caches, dumps locais e artefatos gerados
+.build-cache/
+.tmp-venues.json
+.tmp-venues2.json
+_apk_merge_stash/
+releases/
+apps/api/tsc-phase1.txt
+apps/admin_mobile/flutter_01.log
+apps/admin_mobile/hosting/*.zip
+apps/admin_mobile/hosting/cloudflare-artifact-*/
+apps/admin_mobile/hosting/cloudflare-upload-*/
+apps/admin_mobile/hosting/deploy-admin-*/

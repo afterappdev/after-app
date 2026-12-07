@@ -5,6 +5,7 @@ import 'package:after_admin/features/accounts/accounts_controller.dart';
 import 'package:after_admin/features/coupons/coupons_controller.dart';
 import 'package:after_admin/features/dashboard/dashboard_controller.dart';
 import 'package:after_admin/features/reports/reports_controller.dart';
+import 'package:after_admin/features/evento/evento_controller.dart';
 import 'package:after_admin/features/finance/finance_controller.dart';
 import 'package:after_admin/features/sales/sales_controller.dart';
 import 'package:after_admin/features/shell/admin_shell.dart';
@@ -84,6 +85,8 @@ void main() {
     expect(parseAdminLocation('/cupons/novo').newCoupon, isTrue);
     expect(parseAdminLocation('/denuncias/r1').section, AdminSection.reports);
     expect(parseAdminLocation('/perfil').settings, isTrue);
+    expect(parseAdminLocation('/evento').section, AdminSection.evento);
+    expect(parseAdminLocation('/evento').fragment, '/evento');
     expect(parseAdminLocation('/baixar').section, AdminSection.dashboard);
     expect(parseAdminLocation('').fragment, '/dashboard');
   });
@@ -124,6 +127,7 @@ void main() {
     await tester.tap(find.byKey(const Key('admin-sidebar-2')));
     await tester.pump();
     expect(find.text('Acompanhe as vendas de créditos do After'), findsOneWidget);
+    expect(find.text('Eventos'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -156,6 +160,7 @@ Widget _shell(FakeAdminApi api, {AdminLocation? location}) {
       ChangeNotifierProvider(create: (_) => CouponsController(api)),
       ChangeNotifierProvider(create: (_) => ReportsController(api)),
       ChangeNotifierProvider(create: (_) => FinanceController(api)),
+      ChangeNotifierProvider(create: (_) => EventoController(api)),
     ],
     child: MaterialApp(
       home: AdminShell(initialLocation: location ?? AdminLocation.dashboard),

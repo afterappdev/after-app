@@ -1,0 +1,64 @@
+{
+  "section": "t0_simulation_24b21",
+  "generated_at": "2026-10-23T16:18:11.354Z",
+  "mode": "SIMULATE",
+  "status": "completed",
+  "ok": true,
+  "lastValidated": "FINAL_VALIDATED",
+  "completedPhases": [
+    "PRECHECK",
+    "FREEZE_VERIFIED",
+    "BACKUP_VERIFIED",
+    "DESTINATION_CLEARED",
+    "RESTORE_VERIFIED",
+    "MIGRATIONS_VERIFIED",
+    "FINAL_VALIDATED"
+  ],
+  "operations": [
+    {
+      "phase": "PRECHECK",
+      "at": "2026-10-23T16:18:11.353Z",
+      "ok": true
+    },
+    {
+      "phase": "FREEZE_VERIFIED",
+      "at": "2026-10-23T16:18:11.354Z",
+      "ok": true,
+      "fp_hash": "e5f6d4c2c5fbc833ff70d069ae41a94b"
+    },
+    {
+      "phase": "BACKUP_VERIFIED",
+      "at": "2026-10-23T16:18:11.354Z",
+      "ok": true,
+      "backup_basename": "after-producao-t0-20261023-150000.dump"
+    },
+    {
+      "phase": "DESTINATION_CLEARED",
+      "at": "2026-10-23T16:18:11.354Z",
+      "ok": true
+    },
+    {
+      "phase": "RESTORE_VERIFIED",
+      "at": "2026-10-23T16:18:11.354Z",
+      "ok": true,
+      "migrations": 23
+    },
+    {
+      "phase": "MIGRATIONS_VERIFIED",
+      "at": "2026-10-23T16:18:11.354Z",
+      "ok": true,
+      "migrations": 35,
+      "applied_pending": 12
+    },
+    {
+      "phase": "FINAL_VALIDATED",
+      "at": "2026-10-23T16:18:11.354Z",
+      "ok": true
+    }
+  ],
+  "fingerprint": "e5f6d4c2c5fbc833ff70d069ae41a94b",
+  "schema": {
+    "after_restore": 23,
+    "after_migrate": 35
+  }
+}

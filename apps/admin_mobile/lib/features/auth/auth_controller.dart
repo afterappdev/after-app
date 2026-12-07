@@ -30,13 +30,19 @@ class AuthController extends ChangeNotifier {
     bootstrapping = true;
     notifyListeners();
     try {
-      final token = await storage.readToken();
+      final token = await storage.readToken().timeout(const Duration(seconds: 4));
       if (token == null || token.isEmpty) return;
       client.setToken(token);
       user = await api.me();
       await _startPush();
     } on ApiException {
       await _clearSession();
+    } catch (_) {
+      user = null;
+      client.setToken(null);
+      try {
+        await storage.clear().timeout(const Duration(seconds: 2));
+      } catch (_) {}
     } finally {
       bootstrapping = false;
       client.onUnauthorized = logout;

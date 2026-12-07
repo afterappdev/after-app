@@ -326,19 +326,23 @@ class StoreDownloadSnapshot {
     required this.total,
     required this.available,
     this.fetchedAt,
+    this.lastDataDate,
   });
 
   final int? total;
   final bool available;
   final DateTime? fetchedAt;
+  final String? lastDataDate;
 
   static const empty = StoreDownloadSnapshot(total: null, available: false);
 
   factory StoreDownloadSnapshot.fromJson(Map<String, dynamic> json) {
+    final lastRaw = json['lastDataDate'];
     return StoreDownloadSnapshot(
       total: json['total'] == null ? null : asInt(json['total']),
       available: json['available'] == true,
       fetchedAt: asDateTime(json['fetchedAt']),
+      lastDataDate: lastRaw?.toString(),
     );
   }
 }

@@ -1,5 +1,16 @@
+﻿import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+
+import '../core/config/api_config.dart';
 import '../core/network/api_client.dart';
+import 'json_util.dart';
 import 'admin_account.dart';
+import 'admin_account_deletion.dart';
+import 'admin_credit_grant.dart';
+import 'admin_evento.dart';
+import 'admin_venue_profile.dart';
 import 'admin_accounts_stats.dart';
 import 'admin_city_scope.dart';
 import 'admin_coupon.dart';
@@ -9,7 +20,6 @@ import 'admin_sales_summary.dart';
 import 'admin_report.dart';
 import 'admin_sale.dart';
 import 'admin_session.dart';
-import 'admin_credit_grant.dart';
 import 'paginated.dart';
 
 abstract class AdminApi {
@@ -36,6 +46,18 @@ abstract class AdminApi {
   });
 
   Future<AdminAccountDetail> account(String id);
+
+  Future<Paginated<AdminAccountDeletionEntry>> accountDeletions({
+    required String status,
+    int page = 1,
+    int limit = 20,
+    String? role,
+    String? query,
+  });
+
+  Future<void> revokeVenuePublication(String venueId);
+
+  Future<void> authorizeVenuePublication(String venueId);
 
   Future<void> deleteAccount(String id);
 
@@ -87,7 +109,7 @@ abstract class AdminApi {
 
   Future<AdminCoupon> createCoupon({
     required String code,
-    required AdminCouponKind kind,
+    AdminCouponKind kind = AdminCouponKind.creditGrant,
     int? creditAmount,
     AdminCouponCreditKind creditKind = AdminCouponCreditKind.common,
     AdminPurchaseDiscountType? discountType,
@@ -114,7 +136,7 @@ abstract class AdminApi {
   Future<Paginated<AdminFinanceMovement>> financeMovements({
     required String yearMonth,
     int page = 1,
-    int limit = 20,
+    int limit = 8,
   });
 
   Future<void> createFinanceEntry({
@@ -125,6 +147,79 @@ abstract class AdminApi {
     required String occurredAt,
     String? notes,
   });
+
+  Future<AdminVenueProfile> venueProfile(String venueId);
+
+  Future<AdminVenueProfile> saveVenueProfile(
+    String venueId,
+    Map<String, dynamic> body,
+  );
+
+  Future<AdminVenuePhoto> addVenuePhoto(
+    String venueId, {
+    required String url,
+    required String kind,
+  });
+
+  Future<void> removeVenuePhoto(String venueId, String photoId);
+
+  Future<String> uploadMedia({
+    required Uint8List bytes,
+    required String filename,
+    String? mimeType,
+  });
+
+  Future<void> createVenuePublication({
+    required String venueId,
+    required String imageUrl,
+    required String title,
+    required String description,
+    required String tier,
+    required List<String> dates,
+    required bool pushEnabled,
+    required List<Map<String, String>> vipPublications,
+    required String creditMode,
+    required String idempotencyKey,
+  });
+
+  Future<List<AdminEventoSection>> eventoSections();
+
+  Future<AdminEventoSnapshot> eventoUsers({String? section});
+
+  Future<AdminEventoSnapshot> eventoFeed({
+    required String since,
+    String? section,
+  });
+
+  Future<void> eventoSetChecked(
+    String userId, {
+    required bool checked,
+    String? section,
+  });
+
+  Future<List<String>> listVenueCategories();
+
+  Future<List<Map<String, dynamic>>> searchLocationCities(String query);
+
+  Future<List<Map<String, dynamic>>> listStandardProfiles();
+
+  Future<Map<String, dynamic>> createStandardProfile(Map<String, dynamic> body);
+
+  Future<Map<String, dynamic>> publishStandardProfile(String venueId);
+
+  Future<Map<String, dynamic>> unpublishStandardProfile(String venueId);
+
+  Future<List<Map<String, dynamic>>> listVenueClaims({String? status});
+
+  Future<void> rejectVenueClaim(String claimId);
+
+  Future<Map<String, dynamic>> approveVenueClaim(
+    String claimId, {
+    String? approvedEmail,
+    bool sendEmail = true,
+  });
+
+  Future<void> revokeVenueClaimInvite(String claimId);
 
   Future<Paginated<AdminCreditGrantVenueOption>> searchCreditGrantVenues({
     int page = 1,
@@ -237,6 +332,40 @@ class HttpAdminApi implements AdminApi {
   Future<AdminAccountDetail> account(String id) async {
     final data = await client.get('/admin/accounts/$id');
     return AdminAccountDetail.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  @override
+  Future<Paginated<AdminAccountDeletionEntry>> accountDeletions({
+    required String status,
+    int page = 1,
+    int limit = 20,
+    String? role,
+    String? query,
+  }) async {
+    final data = await client.get(
+      '/admin/accounts/deletions',
+      query: {
+        'status': status,
+        'page': '$page',
+        'limit': '$limit',
+        if (role != null && role.isNotEmpty) 'role': role,
+        if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+      },
+    );
+    return Paginated.fromJson(
+      Map<String, dynamic>.from(data as Map),
+      AdminAccountDeletionEntry.fromJson,
+    );
+  }
+
+  @override
+  Future<void> revokeVenuePublication(String venueId) async {
+    await client.post('/admin/venues/$venueId/publication/revoke');
+  }
+
+  @override
+  Future<void> authorizeVenuePublication(String venueId) async {
+    await client.post('/admin/venues/$venueId/publication/authorize');
   }
 
   @override
@@ -388,7 +517,7 @@ class HttpAdminApi implements AdminApi {
   @override
   Future<AdminCoupon> createCoupon({
     required String code,
-    required AdminCouponKind kind,
+    AdminCouponKind kind = AdminCouponKind.creditGrant,
     int? creditAmount,
     AdminCouponCreditKind creditKind = AdminCouponCreditKind.common,
     AdminPurchaseDiscountType? discountType,
@@ -404,23 +533,19 @@ class HttpAdminApi implements AdminApi {
     final end = expiresAt != null && expiresAt.isNotEmpty ? expiresAt : null;
     final body = <String, dynamic>{
       'code': code.trim(),
-      'kind': kind == AdminCouponKind.purchaseDiscount
-          ? 'PURCHASE_DISCOUNT'
-          : 'CREDIT_GRANT',
+      'kind': kind.apiValue,
       'active': active,
       'maxRedemptionsPerVenue': maxRedemptionsPerVenue,
-      if (start != null) 'startsAt': start,
-      if (end != null) 'expiresAt': end,
-      if (maxRedemptions != null) 'maxRedemptions': maxRedemptions,
+      'startsAt': ?start,
+      'expiresAt': ?end,
+      'maxRedemptions': ?maxRedemptions,
     };
     if (kind == AdminCouponKind.creditGrant) {
       body['creditAmount'] = creditAmount;
       body['creditKind'] = creditKind.apiValue;
     } else {
-      final selected =
-          discountType ?? AdminPurchaseDiscountType.percent;
-      body['discountType'] = selected.apiValue;
-      if (selected == AdminPurchaseDiscountType.percent) {
+      body['discountType'] = discountType?.apiValue;
+      if (discountType == AdminPurchaseDiscountType.percent) {
         body['discountPercent'] = discountPercent;
       } else {
         body['discountAmountBrl'] = discountAmountBrl;
@@ -465,7 +590,7 @@ class HttpAdminApi implements AdminApi {
   Future<Paginated<AdminFinanceMovement>> financeMovements({
     required String yearMonth,
     int page = 1,
-    int limit = 20,
+    int limit = 8,
   }) async {
     final data = await client.get(
       '/admin/finance/movements',
@@ -494,13 +619,233 @@ class HttpAdminApi implements AdminApi {
       '/admin/finance/entries',
       body: {
         'direction': direction.apiValue,
-        'description': description,
+        'description': description.trim(),
         'amountBrl': amountBrl,
         'category': category.apiValue,
         'occurredAt': occurredAt,
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       },
     );
+  }
+
+  @override
+  Future<void> createVenuePublication({
+    required String venueId,
+    required String imageUrl,
+    required String title,
+    required String description,
+    required String tier,
+    required List<String> dates,
+    required bool pushEnabled,
+    required List<Map<String, String>> vipPublications,
+    required String creditMode,
+    required String idempotencyKey,
+  }) async {
+    await client.post(
+      '/admin/venues/$venueId/publications',
+      body: {
+        'imageUrl': imageUrl,
+        'title': title,
+        'description': description,
+        'tier': tier,
+        'dates': dates,
+        'pushEnabled': pushEnabled,
+        if (vipPublications.isNotEmpty) 'vipPublications': vipPublications,
+        'creditMode': creditMode,
+        'idempotencyKey': idempotencyKey,
+      },
+    );
+  }
+
+  @override
+  Future<AdminVenueProfile> venueProfile(String venueId) async {
+    final data = await client.get('/admin/venues/$venueId/profile');
+    return AdminVenueProfile.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  @override
+  Future<AdminVenueProfile> saveVenueProfile(
+    String venueId,
+    Map<String, dynamic> body,
+  ) async {
+    final data = await client.patch('/admin/venues/$venueId/profile', body: body);
+    return AdminVenueProfile.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  @override
+  Future<AdminVenuePhoto> addVenuePhoto(
+    String venueId, {
+    required String url,
+    required String kind,
+  }) async {
+    final data = await client.post(
+      '/admin/venues/$venueId/photos',
+      body: {'url': url, 'kind': kind},
+    );
+    return AdminVenuePhoto.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  @override
+  Future<void> removeVenuePhoto(String venueId, String photoId) async {
+    await client.delete('/admin/venues/$venueId/photos/$photoId');
+  }
+
+  @override
+  Future<String> uploadMedia({
+    required Uint8List bytes,
+    required String filename,
+    String? mimeType,
+  }) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}/uploads');
+    final request = http.MultipartRequest('POST', uri);
+  final headers = <String, String>{
+      'Accept': 'application/json',
+    };
+    final token = client.authToken;
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+    request.headers.addAll(headers);
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
+    final streamed = await request.send().timeout(const Duration(seconds: 90));
+    final response = await http.Response.fromStream(streamed);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(
+        response.statusCode == 401
+            ? 'Sessão expirada. Entre novamente.'
+            : 'Falha ao enviar arquivo.',
+        statusCode: response.statusCode,
+      );
+    }
+    final body = response.body.isEmpty ? null : jsonDecode(response.body);
+    if (body is Map) {
+      final url = body['url']?.toString();
+      if (url != null && url.isNotEmpty) return url;
+    }
+    throw ApiException('Resposta inválida do servidor.');
+  }
+
+  @override
+  Future<List<AdminEventoSection>> eventoSections() async {
+    final data = await client.get('/admin/evento/sections');
+    return parseAdminEventoSections(data);
+  }
+
+  @override
+  Future<AdminEventoSnapshot> eventoUsers({String? section}) async {
+    final data = await client.get(
+      '/admin/evento/users',
+      query: {if (section != null && section.isNotEmpty) 'section': section},
+    );
+    return AdminEventoSnapshot.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  @override
+  Future<AdminEventoSnapshot> eventoFeed({
+    required String since,
+    String? section,
+  }) async {
+    final data = await client.get(
+      '/admin/evento/feed',
+      query: {
+        'since': since,
+        if (section != null && section.isNotEmpty) 'section': section,
+      },
+    );
+    return AdminEventoSnapshot.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  @override
+  Future<void> eventoSetChecked(
+    String userId, {
+    required bool checked,
+    String? section,
+  }) async {
+    await client.patch(
+      '/admin/evento/users/$userId/checked',
+      body: {
+        'checked': checked,
+        if (section != null && section.isNotEmpty) 'section': section,
+      },
+    );
+  }
+
+  @override
+  Future<List<String>> listVenueCategories() async {
+    final data = await client.get('/venues/catalog/categories');
+    if (data is! List) return const [];
+    return data.map((e) => e.toString()).toList();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> searchLocationCities(String query) async {
+    final data = await client.get('/locations/cities', query: {'q': query.trim()});
+    if (data is! List) return const [];
+    return [for (final item in data) Map<String, dynamic>.from(item as Map)];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listStandardProfiles() async {
+    final data = await client.get('/admin/venues/standard-profiles');
+    if (data is! List) return const [];
+    return [for (final item in data) Map<String, dynamic>.from(item as Map)];
+  }
+
+  @override
+  Future<Map<String, dynamic>> createStandardProfile(Map<String, dynamic> body) async {
+    final data = await client.post('/admin/venues/standard-profiles', body: body);
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  @override
+  Future<Map<String, dynamic>> publishStandardProfile(String venueId) async {
+    final data = await client.post('/admin/venues/standard-profiles/$venueId/publish');
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  @override
+  Future<Map<String, dynamic>> unpublishStandardProfile(String venueId) async {
+    final data = await client.post('/admin/venues/standard-profiles/$venueId/unpublish');
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> listVenueClaims({String? status}) async {
+    final data = await client.get(
+      '/admin/venue-claims',
+      query: {if (status != null && status.isNotEmpty) 'status': status},
+    );
+    if (data is! List) return const [];
+    return [for (final item in data) Map<String, dynamic>.from(item as Map)];
+  }
+
+  @override
+  Future<void> rejectVenueClaim(String claimId) async {
+    await client.post('/admin/venue-claims/$claimId/reject');
+  }
+
+  @override
+  Future<Map<String, dynamic>> approveVenueClaim(
+    String claimId, {
+    String? approvedEmail,
+    bool sendEmail = true,
+  }) async {
+    final data = await client.post(
+      '/admin/venue-claims/$claimId/approve',
+      body: {
+        if (approvedEmail != null && approvedEmail.trim().isNotEmpty)
+          'approvedEmail': approvedEmail.trim(),
+        'sendEmail': sendEmail,
+      },
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  @override
+  Future<void> revokeVenueClaimInvite(String claimId) async {
+    await client.post('/admin/venue-claims/$claimId/revoke-invite');
   }
 
   @override
@@ -530,8 +875,9 @@ class HttpAdminApi implements AdminApi {
   @override
   Future<AdminCreditGrantVenueOption> creditGrantVenueWallet(String venueId) async {
     final data = await client.get('/admin/credit-grants/venues/$venueId');
-    final map = Map<String, dynamic>.from(data as Map);
-    return AdminCreditGrantVenueOption.fromJson(map);
+    return AdminCreditGrantVenueOption.fromJson(
+      Map<String, dynamic>.from(data as Map),
+    );
   }
 
   @override

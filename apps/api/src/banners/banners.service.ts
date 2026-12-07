@@ -32,6 +32,13 @@ import {
 } from '../promo-push/vip-push-timing';
 import { loadOwnedVenueContext } from '../venues/venue-context';
 
+export type AdminPublicationRequest = {
+  venueId: string;
+  adminUserId: string;
+  creditMode: 'VENUE' | 'COURTESY';
+  pushEnabled: boolean;
+};
+
 @Injectable()
 export class BannersService {
   private readonly logger = new Logger(BannersService.name);
@@ -110,6 +117,7 @@ export class BannersService {
     activeVenueId?: string,
     idempotencyKeyRaw?: string,
     vipPublications?: VipPublicationPlan[],
+    admin?: AdminPublicationRequest,
   ) {
     assertBannerCopyForPush(title, description);
 
@@ -127,7 +135,29 @@ export class BannersService {
     const timingByDate = new Map(
       vipInput.plans.map((plan) => [plan.date, plan.pushTiming]),
     );
-    const venue = await this.requireVenueOwned(userId, activeVenueId);
+    const venue = admin
+      ? await this.requireVenueById(admin.venueId)
+      : await this.requireVenueOwned(userId, activeVenueId);
+    if (admin) {
+      const uploaded = imageUrl.trim();
+      if (uploaded) {
+        imageUrl = uploaded;
+      } else {
+        const logo = venue.logoUrl?.trim();
+        if (!logo) {
+          throw new BadRequestException(
+            'O estabelecimento precisa de logo para a publicação.',
+          );
+        }
+        imageUrl = logo;
+      }
+    }
+    const courtesy = admin?.creditMode === 'COURTESY';
+    const chargeCommon = courtesy ? 0 : quote.commonCredits;
+    const chargeVip = courtesy ? 0 : quote.vipCredits;
+    const schedulePush = admin
+      ? admin.pushEnabled && quote.vipCredits > 0
+      : true;
 
     let resolvedIbge: number | null = null;
     try {
@@ -142,7 +172,7 @@ export class BannersService {
     // an id already confirmed on the venue: an IBGE outage returns null too.
     const ibgeCityId = resolvedIbge ?? venue.ibgeCityId ?? null;
 
-    if (quote.vipCredits > 0 && ibgeCityId == null) {
+    if (quote.vipCredits > 0 && schedulePush && ibgeCityId == null) {
       throw new BadRequestException(
         'Publicação VIP exige município (IBGE) do estabelecimento para avisos na cidade. ' +
           'Confira cidade e UF do cadastro ou tente novamente mais tarde.',
@@ -150,6 +180,9 @@ export class BannersService {
     }
 
     const idempotencyKey = normalizeBannerIdempotencyKey(idempotencyKeyRaw);
+    if (admin && !idempotencyKey) {
+      throw new BadRequestException('Informe a chave de idempotência');
+    }
     const requestHash = idempotencyKey
       ? hashBannerCreateRequest({
           imageUrl,
@@ -159,6 +192,9 @@ export class BannersService {
           title,
           description,
           contentKind,
+          ...(admin
+            ? { creditMode: admin.creditMode, pushEnabled: admin.pushEnabled }
+            : {}),
         })
       : undefined;
 
@@ -176,36 +212,32 @@ export class BannersService {
         }
       }
 
-      const wallet = await tx.creditWallet.findUnique({
-        where: { venueId: venue.id },
-      });
-      assertBalances(wallet, quote.commonCredits, quote.vipCredits);
-
-      const updated = await tx.creditWallet.updateMany({
-        where: {
-          venueId: venue.id,
-          ...(quote.commonCredits > 0
-            ? { balance: { gte: quote.commonCredits } }
-            : {}),
-          ...(quote.vipCredits > 0
-            ? { vipBalance: { gte: quote.vipCredits } }
-            : {}),
-        },
-        data: {
-          ...(quote.commonCredits > 0
-            ? { balance: { decrement: quote.commonCredits } }
-            : {}),
-          ...(quote.vipCredits > 0
-            ? { vipBalance: { decrement: quote.vipCredits } }
-            : {}),
-        },
-      });
-      if (updated.count === 0) {
-        const latest = await tx.creditWallet.findUnique({
+      if (chargeCommon > 0 || chargeVip > 0) {
+        const wallet = await tx.creditWallet.findUnique({
           where: { venueId: venue.id },
         });
-        assertBalances(latest, quote.commonCredits, quote.vipCredits);
-        throw new BadRequestException('Saldo de créditos insuficiente');
+        assertBalances(wallet, chargeCommon, chargeVip);
+
+        const updated = await tx.creditWallet.updateMany({
+          where: {
+            venueId: venue.id,
+            ...(chargeCommon > 0 ? { balance: { gte: chargeCommon } } : {}),
+            ...(chargeVip > 0 ? { vipBalance: { gte: chargeVip } } : {}),
+          },
+          data: {
+            ...(chargeCommon > 0
+              ? { balance: { decrement: chargeCommon } }
+              : {}),
+            ...(chargeVip > 0 ? { vipBalance: { decrement: chargeVip } } : {}),
+          },
+        });
+        if (updated.count === 0) {
+          const latest = await tx.creditWallet.findUnique({
+            where: { venueId: venue.id },
+          });
+          assertBalances(latest, chargeCommon, chargeVip);
+          throw new BadRequestException('Saldo de créditos insuficiente');
+        }
       }
 
       if (resolvedIbge != null && resolvedIbge !== venue.ibgeCityId) {
@@ -221,8 +253,10 @@ export class BannersService {
           imageUrl,
           title: title?.trim() || null,
           description: description?.trim() || null,
-          creditsCost: quote.commonCredits,
-          vipCreditsCost: quote.vipCredits,
+          creditsCost: chargeCommon,
+          vipCreditsCost: chargeVip,
+          creditMode: admin?.creditMode ?? 'VENUE',
+          createdByAdminId: admin?.adminUserId ?? null,
           status: 'ACTIVE',
           contentKind: contentKind ?? null,
           schedules: {
@@ -242,16 +276,27 @@ export class BannersService {
       });
       for (const schedule of created.schedules) {
         if (schedule.tier !== 'VIP') continue;
+        if (courtesy && !schedulePush) continue;
         const entry = await tx.vipCreditEntry.create({
-          data: {
-            venueId: venue.id,
-            operationKey: `vip-consume:${schedule.id}`,
-            kind: 'consume',
-            credits: 1,
-            balanceDelta: -1,
-            bannerId: created.id,
-            scheduleId: schedule.id,
-          },
+          data: courtesy
+            ? {
+                venueId: venue.id,
+                operationKey: `vip-courtesy:${schedule.id}`,
+                kind: 'courtesy',
+                credits: 0,
+                balanceDelta: 0,
+                bannerId: created.id,
+                scheduleId: schedule.id,
+              }
+            : {
+                venueId: venue.id,
+                operationKey: `vip-consume:${schedule.id}`,
+                kind: 'consume',
+                credits: 1,
+                balanceDelta: -1,
+                bannerId: created.id,
+                scheduleId: schedule.id,
+              },
         });
         await tx.bannerSchedule.update({
           where: { id: schedule.id },
@@ -289,7 +334,7 @@ export class BannersService {
             : null,
       };
     });
-    if (runSideEffects) {
+    if (runSideEffects && schedulePush) {
       try {
         await this.promoPush.recordSchedules(this.prisma, {
           bannerId: banner.id,
@@ -311,7 +356,9 @@ export class BannersService {
           this.logger.error(`promo-push outbox failed banner=${banner.id}`);
         }
       }
+    }
 
+    if (runSideEffects) {
       try {
         await this.notifications.notifyFavoriteFollowers({
           venueId: venue.id,
@@ -337,6 +384,56 @@ export class BannersService {
   private async requireVenueOwned(userId: string, requestedVenueId?: string) {
     await assertUserAccountActive(this.prisma, userId);
     return loadOwnedVenueContext(this.prisma, userId, requestedVenueId);
+  }
+
+  private async requireVenueById(venueId: string) {
+    const venue = await this.prisma.venue.findUnique({
+      where: { id: venueId },
+      include: { owner: { select: { email: true, name: true } } },
+    });
+    if (!venue) {
+      throw new NotFoundException('Estabelecimento não encontrado');
+    }
+    return venue;
+  }
+
+  async createForAdmin(
+    adminUserId: string,
+    venueId: string,
+    input: {
+      imageUrl?: string;
+      title: string;
+      description: string;
+      tier: 'COMMON' | 'VIP';
+      dates: string[];
+      pushEnabled: boolean;
+      vipPublications?: VipPublicationPlan[];
+      creditMode: 'VENUE' | 'COURTESY';
+      idempotencyKey: string;
+    },
+  ) {
+    if (input.tier === 'COMMON' && input.pushEnabled) {
+      throw new BadRequestException('Push só existe em publicação VIP');
+    }
+    const pushEnabled = input.tier === 'VIP' && input.pushEnabled;
+    return this.create(
+      adminUserId,
+      input.imageUrl?.trim() ?? '',
+      input.tier === 'VIP' ? [] : input.dates,
+      input.title,
+      input.description,
+      null,
+      input.tier === 'VIP' ? input.dates : [],
+      undefined,
+      input.idempotencyKey,
+      pushEnabled ? input.vipPublications : undefined,
+      {
+        venueId,
+        adminUserId,
+        creditMode: input.creditMode,
+        pushEnabled,
+      },
+    );
   }
 }
 

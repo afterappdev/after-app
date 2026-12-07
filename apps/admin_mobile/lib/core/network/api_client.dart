@@ -36,6 +36,8 @@ class ApiClient {
 
   void setToken(String? token) => _token = token;
 
+  String? get authToken => _token;
+
   Map<String, String> get _jsonHeaders => {
     'Content-Type': 'application/json',
     'Accept': 'application/json',

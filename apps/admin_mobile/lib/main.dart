@@ -17,6 +17,7 @@ import 'features/auth/auth_controller.dart';
 import 'features/coupons/coupons_controller.dart';
 import 'features/auth/login_screen.dart';
 import 'features/dashboard/dashboard_controller.dart';
+import 'features/evento/evento_controller.dart';
 import 'features/reports/reports_controller.dart';
 import 'features/finance/finance_controller.dart';
 import 'features/sales/sales_controller.dart';
@@ -28,7 +29,9 @@ final adminMessengerKey = GlobalKey<ScaffoldMessengerState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Intl.defaultLocale = 'pt_BR';
-  await initializeDateFormatting('pt_BR');
+  try {
+    await initializeDateFormatting('pt_BR');
+  } catch (_) {}
   final client = ApiClient();
   final api = HttpAdminApi(client);
   final push = AdminPushCoordinator(
@@ -41,7 +44,6 @@ Future<void> main() async {
     storage: createTokenStore(),
     push: push,
   );
-  await auth.bootstrap();
   runApp(
     MultiProvider(
       providers: [
@@ -54,10 +56,12 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => CouponsController(api)),
         ChangeNotifierProvider(create: (_) => ReportsController(api)),
         ChangeNotifierProvider(create: (_) => FinanceController(api)),
+        ChangeNotifierProvider(create: (_) => EventoController(api)),
       ],
       child: const AfterAdminApp(),
     ),
   );
+  await auth.bootstrap();
 }
 
 class AfterAdminApp extends StatelessWidget {

@@ -31,6 +31,8 @@ import { VenuesModule } from '../venues/venues.module';
 import { CreditsModule } from '../credits/credits.module';
 import { AdminCreditGrantsController } from './credit-grants/admin-credit-grants.controller';
 import { AdminCreditGrantsService } from './credit-grants/admin-credit-grants.service';
+import { BannersModule } from '../banners/banners.module';
+import { AdminVenuePublicationsController } from './venues/admin-venue-publications.controller';
 
 @Module({
   imports: [
@@ -42,6 +44,7 @@ import { AdminCreditGrantsService } from './credit-grants/admin-credit-grants.se
     AdminStoreMetricsModule,
     VenuesModule,
     CreditsModule,
+    BannersModule,
   ],
   controllers: [
     AdminAuthController,
@@ -57,6 +60,7 @@ import { AdminCreditGrantsService } from './credit-grants/admin-credit-grants.se
     AdminVenueProfileController,
     AdminStandardVenueController,
     AdminCreditGrantsController,
+    AdminVenuePublicationsController,
   ],
   providers: [
     RolesGuard,

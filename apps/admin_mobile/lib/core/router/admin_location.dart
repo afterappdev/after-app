@@ -1,4 +1,4 @@
-enum AdminSection { dashboard, accounts, sales, coupons, reports, finance }
+enum AdminSection { dashboard, accounts, sales, coupons, reports, finance, evento }
 
 class AdminLocation {
   const AdminLocation({
@@ -27,6 +27,7 @@ class AdminLocation {
       AdminSection.coupons => '/cupons',
       AdminSection.reports => '/denuncias',
       AdminSection.finance => '/financas',
+      AdminSection.evento => '/evento',
     };
     final id = detailId;
     if (id == null || id.isEmpty) return base;
@@ -61,6 +62,7 @@ AdminLocation parseAdminLocation(String raw) {
     'cupons' => AdminLocation(section: AdminSection.coupons, detailId: rest),
     'denuncias' => AdminLocation(section: AdminSection.reports, detailId: rest),
     'financas' => const AdminLocation(section: AdminSection.finance),
+    'evento' => const AdminLocation(section: AdminSection.evento),
     'perfil' => const AdminLocation(
         section: AdminSection.dashboard,
         settings: true,

@@ -30,6 +30,8 @@ export function hashBannerCreateRequest(input: {
   title?: string;
   description?: string;
   contentKind?: PromoContentKind | null;
+  creditMode?: 'VENUE' | 'COURTESY';
+  pushEnabled?: boolean;
 }): string {
   const dates = [...input.dates].map((d) => d.trim()).sort();
   const vipDates = [...input.vipDates].map((d) => d.trim()).sort();
@@ -44,6 +46,8 @@ export function hashBannerCreateRequest(input: {
     title: input.title?.trim() ?? '',
     description: input.description?.trim() ?? '',
     contentKind: input.contentKind ?? null,
+    ...(input.creditMode ? { creditMode: input.creditMode } : {}),
+    ...(input.pushEnabled !== undefined ? { pushEnabled: input.pushEnabled } : {}),
   });
   return createHash('sha256').update(canonical).digest('hex');
 }

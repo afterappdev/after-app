@@ -117,6 +117,8 @@ class ReportsController extends ChangeNotifier {
     _debounce = Timer(const Duration(milliseconds: 250), notifyListeners);
   }
 
+  void setSearchQuery(String value) => setQuery(value);
+
   Future<void> refreshAll() async {
     await loadSummary();
     await load();

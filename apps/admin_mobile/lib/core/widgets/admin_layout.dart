@@ -6,17 +6,46 @@ import 'status_body.dart';
 /// Desktop breakpoint for fixed sidebar layout.
 const kAdminDesktopBreakpoint = 960.0;
 
+class AdminSubpageBackButton extends StatelessWidget {
+  const AdminSubpageBackButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: TextButton.icon(
+        onPressed: () => Navigator.of(context).maybePop(),
+        icon: const Icon(Icons.arrow_back, size: 20),
+        label: const Text('Voltar'),
+        style: TextButton.styleFrom(
+          foregroundColor: AdminTheme.textPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          textStyle: const TextStyle(
+            fontFamily: AdminTheme.fontFamily,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AdminPageHeader extends StatelessWidget {
   const AdminPageHeader({
     super.key,
     required this.title,
     required this.subtitle,
+    this.leading,
     this.trailing,
+    this.disableTextSelection = false,
   });
 
   final String title;
   final String subtitle;
+  final Widget? leading;
   final Widget? trailing;
+  final bool disableTextSelection;
 
   @override
   Widget build(BuildContext context) {
@@ -26,32 +55,38 @@ class AdminPageHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 4)],
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: AdminTheme.fontFamily,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 26,
-                    height: 1.15,
-                    color: AdminTheme.textPrimary,
+            child: _wrapHeaderText(
+              disableTextSelection: disableTextSelection,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: AdminTheme.fontFamily,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 26,
+                      height: 1.15,
+                      color: AdminTheme.textPrimary,
+                      decoration: TextDecoration.none,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontFamily: AdminTheme.fontFamily,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14,
-                    height: 1.35,
-                    color: AdminTheme.textSecondary,
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontFamily: AdminTheme.fontFamily,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                      height: 1.35,
+                      color: AdminTheme.textSecondary,
+                      decoration: TextDecoration.none,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           trailing ??
@@ -69,6 +104,14 @@ class AdminPageHeader extends StatelessWidget {
 
 typedef AdminProfileTap = void Function(BuildContext context);
 AdminProfileTap? onAdminProfileTap;
+
+Widget _wrapHeaderText({
+  required bool disableTextSelection,
+  required Widget child,
+}) {
+  if (!disableTextSelection) return child;
+  return SelectionContainer.disabled(child: child);
+}
 
 /// After wordmark with ADMIN label under the logo.
 class AdminBrandMark extends StatelessWidget {
@@ -125,15 +168,19 @@ class AdminScrollPage extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.child,
+    this.leading,
     this.trailing,
     this.onRefresh,
+    this.disableHeaderTextSelection = false,
   });
 
   final String title;
   final String subtitle;
   final Widget child;
+  final Widget? leading;
   final Widget? trailing;
   final Future<void> Function()? onRefresh;
+  final bool disableHeaderTextSelection;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +190,9 @@ class AdminScrollPage extends StatelessWidget {
           child: AdminPageHeader(
             title: title,
             subtitle: subtitle,
+            leading: leading,
             trailing: trailing,
+            disableTextSelection: disableHeaderTextSelection,
           ),
         ),
         SliverToBoxAdapter(child: child),
@@ -385,6 +434,7 @@ class AdminSidebar extends StatelessWidget {
     (Icons.confirmation_number_outlined, Icons.confirmation_number, 'Cupons'),
     (Icons.flag_outlined, Icons.flag, 'Denúncias'),
     (Icons.account_balance_outlined, Icons.account_balance, 'Finanças'),
+    (Icons.event_outlined, Icons.event, 'Eventos'),
   ];
 
   @override

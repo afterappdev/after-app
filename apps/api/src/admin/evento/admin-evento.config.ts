@@ -4,8 +4,8 @@ export type EventoSectionDef = {
 };
 
 export const EVENTO_SECTIONS: EventoSectionDef[] = [
-  { key: 'after-day-1', title: 'After Day 1#' },
-  { key: 'after-day-2', title: 'After Day 2#' },
+  { key: 'after-day-1', title: 'AfterDay 1#' },
+  { key: 'after-day-2', title: 'AfterDay 2#' },
 ];
 
 export function normalizeEventoSectionKey(raw?: string): string {

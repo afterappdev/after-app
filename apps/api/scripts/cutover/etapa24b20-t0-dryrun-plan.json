@@ -1,0 +1,138 @@
+{
+  "section": "t0_dry_run",
+  "generated_at": "2026-10-23T16:18:04.378Z",
+  "cwd": "D:\\ARQUIVOS PEPE\\AFTER\\codigo\\AFTER\\apps\\api",
+  "mode": "DRY_RUN",
+  "plan": {
+    "railway": {
+      "projectName": "miraculous-growth",
+      "projectId": "ff593326-2f49-40e0-8bed-b5c6df0c8a0",
+      "environmentName": "production"
+    },
+    "prod": {
+      "api": "after-app",
+      "db": "Postgres",
+      "dbHost": "postgres.railway.internal"
+    },
+    "definitive": {
+      "api": "after-api-definitive",
+      "db": "after-db-definitive",
+      "dbHost": "postgres-d4a.railway.internal"
+    },
+    "schema": {
+      "prodMigrations": 23,
+      "finalMigrations": 35,
+      "pendingAfterT0": 12
+    },
+    "phases": [
+      {
+        "state": "PRECHECK",
+        "actions": [
+          "whoami",
+          "railway status",
+          "tier B keys",
+          "0 deployments",
+          "HOLD manual"
+        ]
+      },
+      {
+        "state": "FREEZE_VERIFIED",
+        "actions": [
+          "freeze checklist",
+          "2x inventory READ ONLY prod",
+          "pending purchases SQL"
+        ]
+      },
+      {
+        "state": "BACKUP_VERIFIED",
+        "actions": [
+          "pg_dump Postgres",
+          "sha256",
+          "pg_restore --list",
+          "inventory pre/post"
+        ]
+      },
+      {
+        "state": "DESTINATION_CLEARED",
+        "actions": [
+          "WIPE_DEFINITIVE_AUTHORIZED",
+          "DROP SCHEMA public CASCADE",
+          "empty check"
+        ]
+      },
+      {
+        "state": "RESTORE_VERIFIED",
+        "actions": [
+          "pg_restore after-db-definitive",
+          "inventory 23 mig",
+          "fp T0"
+        ]
+      },
+      {
+        "state": "MIGRATIONS_VERIFIED",
+        "actions": [
+          "E_AUTHORIZED",
+          "etapa24b8-migrate-e-run.js",
+          "35 mig"
+        ]
+      },
+      {
+        "state": "FINAL_VALIDATED",
+        "actions": [
+          "etapa24b8-post-e-validate.js",
+          "baseline JSON"
+        ]
+      }
+    ],
+    "reuse_scripts": [
+      "etapa20-backup-prod.js (backup pattern)",
+      "etapa24b7-d1-run.js (pg_dump/pg_restore stream)",
+      "etapa24b8-migrate-e-run.js",
+      "etapa24b8-post-e-validate.js"
+    ],
+    "execute_env": {
+      "master": "T0_EXECUTE_AUTHORIZED",
+      "d2t0": "D2_T0_AUTHORIZED",
+      "window": "T0_WINDOW_CONFIRMED",
+      "freeze": "PROD_WRITES_FROZEN_CONFIRMED",
+      "pending": "WEBHOOKS_AND_PENDING_REVIEWED",
+      "wipe": "WIPE_DEFINITIVE_AUTHORIZED"
+    }
+  },
+  "validations": [
+    {
+      "check": "backup_source_service",
+      "ok": true
+    },
+    {
+      "check": "backup_source_host",
+      "ok": true
+    },
+    {
+      "check": "wipe_target_guard",
+      "ok": true
+    },
+    {
+      "check": "restore_target_guard",
+      "ok": true
+    },
+    {
+      "check": "wipe_blocked_Postgres",
+      "ok": true
+    },
+    {
+      "check": "wipe_blocked_after-api-v2-db",
+      "ok": true
+    },
+    {
+      "check": "execute_blocked_without_env",
+      "ok": true
+    },
+    {
+      "check": "freeze_sample_logic",
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "state": "PRECHECK_READY"
+}

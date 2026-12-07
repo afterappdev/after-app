@@ -1,0 +1,151 @@
+{
+  "note": "Manifesto Tier B — somente nomes e ordem. Sem valores. Etapa 24B.17 preflight.",
+  "generated_at": "2026-10-23T19:10:00.000Z",
+  "target_service": "after-api-definitive",
+  "target_service_id": "da9dc018-2b77-408a-9318-52da8e0cb95c",
+  "source_service": "after-app",
+  "source_service_id": "2b63b989-66a8-49ad-b10d-8602e9f90b69",
+  "partition": {
+    "only_on_prod_total": 36,
+    "copiar_literal": 25,
+    "adaptar": 4,
+    "omitir": 7,
+    "sum_check": 36
+  },
+  "tier_a_preserve": [
+    "DATABASE_URL",
+    "JWT_SECRET",
+    "NODE_ENV",
+    "MERCADO_PAGO_SANDBOX",
+    "WELCOME_CREDIT_HMAC_SECRET",
+    "PROMO_PUSH_ENABLED",
+    "CARD_REFUND_RECONCILE_ENABLED"
+  ],
+  "copiar_literal": [
+    "APPLE_APP_APPLE_ID",
+    "APPLE_BUNDLE_ID",
+    "APPLE_KEY_ID",
+    "APPLE_PRIVATE_KEY",
+    "APPLE_SERVICE_ID",
+    "APPLE_SHARED_SECRET",
+    "APPLE_TEAM_ID",
+    "APPLE_TOKEN_ENCRYPTION_KEY",
+    "FIREBASE_SERVICE_ACCOUNT_JSON",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_IDS",
+    "GOOGLE_CLIENT_SECRET",
+    "GOOGLE_PLAY_PACKAGE_NAME",
+    "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON",
+    "MERCADO_PAGO_ACCESS_TOKEN",
+    "MERCADO_PAGO_PUBLIC_KEY",
+    "MERCADO_PAGO_WEBHOOK_SECRET",
+    "OAUTH_REDIRECT_ORIGINS",
+    "R2_ACCESS_KEY_ID",
+    "R2_ACCOUNT_ID",
+    "R2_BUCKET",
+    "R2_PUBLIC_URL",
+    "R2_SECRET_ACCESS_KEY",
+    "RESEND_API_KEY",
+    "RESEND_FROM"
+  ],
+  "adaptar": [
+    {
+      "name": "PUBLIC_API_URL",
+      "prep": "Copiar valor prod como baseline HOLD; substituir na fase G por URL Railway temp",
+      "phase_final": "H"
+    },
+    {
+      "name": "PUBLIC_APP_URL",
+      "prep": "Copiar prod (app web); revisar links exclusão conta na G",
+      "phase_final": "G"
+    },
+    {
+      "name": "GOOGLE_REDIRECT_URI",
+      "prep": "Copiar prod; registrar URI temp na fase G no Google Cloud",
+      "phase_final": "H"
+    },
+    {
+      "name": "APPLE_REDIRECT_URI",
+      "prep": "Copiar prod; registrar Return URL temp na fase G",
+      "phase_final": "H"
+    }
+  ],
+  "omitir": [
+    {
+      "name": "ADMIN_EMAIL",
+      "reason": "Bootstrap Prisma / seed — não runtime Railway"
+    },
+    {
+      "name": "ADMIN_PASSWORD",
+      "reason": "Bootstrap Prisma / seed — não runtime Railway"
+    },
+    {
+      "name": "SMTP_HOST",
+      "reason": "Legado; Resend é caminho documentado"
+    },
+    {
+      "name": "SMTP_USER",
+      "reason": "Legado"
+    },
+    {
+      "name": "SMTP_PASSWORD",
+      "reason": "Legado"
+    },
+    {
+      "name": "SMTP_PORT",
+      "reason": "Legado"
+    },
+    {
+      "name": "SMTP_FROM",
+      "reason": "Legado"
+    }
+  ],
+  "apply_order": [
+    "1_snapshot: node scripts/etapa24b15-tier-b-audit.js + salvar JSON + fp JWT/WELCOME (hash only)",
+    "2_guard: confirmar service after-api-definitive, environment production, deployments.length === 0",
+    "3_guard: confirmar start command HOLD (sleep infinity) via painel — não alterar neste passo",
+    "4_write: copiar_literal (25) — cofre prod, CLI com --skip-deploys em cada set",
+    "5_write: adaptar (4) — baseline prod na prep; marcar TODO G/H no runbook",
+    "6_skip: tier_a_preserve — nenhum set nestas chaves",
+    "7_skip: omitir (7)",
+    "8_validate: re-run etapa24b15-tier-b-audit.js — expect def custom count 7+25+4=36",
+    "9_validate: preflight-env-keys.js --keys-only — SMTP/admin still missing OK",
+    "10_validate: DATABASE_URL hostname postgres-d4a.railway.internal",
+    "11_validate: MERCADO_PAGO_SANDBOX still true; deployment list still []"
+  ],
+  "guards": [
+    "Abort if DATABASE_URL host !== postgres-d4a.railway.internal",
+    "Abort if WELCOME_CREDIT_HMAC_SECRET fp changes",
+    "Abort if JWT_SECRET fp changes",
+    "Abort if MERCADO_PAGO_SANDBOX set to false during Tier B",
+    "Abort if deployment list gains entry without explicit GO",
+    "Use railway variable set ... --skip-deploys (or equivalent staged commit without deploy)",
+    "Never use --service after-app for writes"
+  ],
+  "stop_criteria": [
+    "Host DB wrong",
+    "Tier A key overwritten",
+    "Unexpected deploy/restart",
+    "Custom var count mismatch",
+    "Operator abort"
+  ],
+  "post_validation": [
+    "key_counts.after_api_definitive === 36",
+    "shared 4 unchanged semantics (MP sandbox true on def)",
+    "preflight missing only SMTP_*, ADMIN_*, PROMO_PUSH_ALLOWLIST optional",
+    "fp JWT unchanged; fp WELCOME unchanged"
+  ],
+  "recovery": [
+    "Restore from pre-apply etapa24b15 JSON snapshot",
+    "Delete erroneously added keys via railway variable delete --skip-deploys",
+    "Re-set Tier A from cofre if corrupted",
+    "Do not redeploy prod after-app"
+  ],
+  "cli_deploy_control": {
+    "mechanism": "railway variable set KEY=VALUE --service after-api-definitive --skip-deploys",
+    "dashboard_alt": "Hold Alt while deploying staged variable changeset to commit without redeploy",
+    "current_deployments": 0,
+    "service_status_observed": "Offline",
+    "hold_required": true
+  }
+}

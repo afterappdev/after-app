@@ -25,6 +25,15 @@ String formatCount(num value) {
   return NumberFormat.decimalPattern('pt_BR').format(value);
 }
 
+String formatIsoDateYmd(String? iso) {
+  if (iso == null || iso.trim().isEmpty) return '—';
+  final parts = iso.trim().split('-');
+  if (parts.length == 3) {
+    return '${parts[2]}/${parts[1]}/${parts[0]}';
+  }
+  return iso;
+}
+
 String providerLabel(String? provider) {
   switch ((provider ?? '').trim().toLowerCase()) {
     case 'google_play':

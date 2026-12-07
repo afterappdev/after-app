@@ -1,0 +1,48 @@
+{
+  "section": "t0_remote_execute",
+  "started_at": "2026-10-23T16:36:20.073Z",
+  "operations": [
+    {
+      "phase": "PRECHECK",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "deployment_count": 0,
+        "db_host": "postgres-d4a.railway.internal",
+        "tier_b_keys": 36
+      }
+    },
+    {
+      "phase": "FREEZE_VERIFIED",
+      "ok": true
+    },
+    {
+      "phase": "BACKUP_VERIFIED",
+      "ok": true,
+      "backup_basename": "after-producao-t0-20261023-133633.dump",
+      "sha256": "6e9606605b654af9b2c7bcf799d512f361da9086e3433a97ebe6f06ed3bc6e40"
+    },
+    {
+      "phase": "DESTINATION_CLEARED",
+      "ok": true
+    },
+    {
+      "phase": "RESTORE_VERIFIED",
+      "ok": true,
+      "migrations": 23
+    }
+  ],
+  "status": "stopped",
+  "ok": false,
+  "state": "STOPPED",
+  "error": "migrate E falhou exit 1",
+  "lastValidated": "RESTORE_VERIFIED",
+  "completedPhases": [
+    "PRECHECK",
+    "FREEZE_VERIFIED",
+    "BACKUP_VERIFIED",
+    "DESTINATION_CLEARED",
+    "RESTORE_VERIFIED"
+  ],
+  "finished_at": "2026-10-23T16:37:07.586Z"
+}

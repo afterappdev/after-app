@@ -1,0 +1,10 @@
+.build-cache/
+releases/
+apps/mobile/
+apps/admin_mobile/
+**/node_modules/
+**/dist/
+**/build/
+**/.dart_tool/
+**/.gradle/
+**/Pods/

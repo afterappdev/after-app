@@ -175,6 +175,7 @@ export class AdminAccountsService {
         state: true,
         city: true,
         avatarUrl: true,
+        ageBand: true,
         createdAt: true,
         updatedAt: true,
         ownedVenues: {
@@ -207,6 +208,7 @@ export class AdminAccountsService {
       state: user.state,
       city: user.city,
       avatarUrl: user.avatarUrl,
+      ageBand: user.ageBand,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       venue: (() => {
@@ -235,6 +237,8 @@ export class AdminAccountsService {
         state: v.state,
         createdAt: v.createdAt,
         creditBalance: v.wallet?.balance ?? 0,
+        vipCreditBalance: v.wallet?.vipBalance ?? 0,
+        logoUrl: v.logoUrl,
       })),
     };
   }

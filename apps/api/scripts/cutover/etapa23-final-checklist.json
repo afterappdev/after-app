@@ -1,0 +1,20 @@
+{
+  "generated": "2026-10-23",
+  "reference_commit": "0b18e67",
+  "items": [
+    {"requisito": "Backup T0 validado (SHA-256)", "evidencia": "after-producao-etapa20-20261023.dump f5f9469a…", "status": "APROVADO", "responsavel": "Ops", "acao": "Repetir pg_dump imediatamente antes do T0 real", "momento": "T0"},
+    {"requisito": "Restore local 35/35", "evidencia": "after_etapa20_t0 + Etapas 18–20", "status": "APROVADO", "responsavel": "Eng", "acao": "Repetir em PG18 definitivo", "momento": "T1"},
+    {"requisito": "Pré-GO técnico local (HTTP, admin, cupons)", "evidencia": "etapa22-local-harness exit 0", "status": "APROVADO", "responsavel": "Eng", "acao": "Opcional repetir pós-build CI", "momento": "T-1"},
+    {"requisito": "API homolog after-api-v2 @ 0b18e67", "evidencia": "deploy 39eee92c… SUCCESS", "status": "APROVADO", "responsavel": "Ops", "acao": "Manter até cutover", "momento": "Contínuo"},
+    {"requisito": "Prod after-app ainda em commit legado", "evidencia": "deploy da5e69b3… commit 3e3ebc81", "status": "PENDENTE", "responsavel": "Ops", "acao": "Não alterar until cutover; substituir via serviço definitivo", "momento": "T4"},
+    {"requisito": "WELCOME_CREDIT_HMAC_SECRET no definitivo", "evidencia": "after-app missing; v2 set", "status": "BLOQUEADOR", "responsavel": "Ops", "acao": "Gerar ≥32 chars; mesmo valor em todas instâncias; cofre", "momento": "T2"},
+    {"requisito": "MP produção no definitivo", "evidencia": "after-app set/sandbox false; v2 missing", "status": "BLOQUEADOR", "responsavel": "Ops+Finance", "acao": "Copiar prod tokens; SANDBOX=false; webhook URL", "momento": "T2"},
+    {"requisito": "PG18 novo limpo (sem homolog v2-db)", "evidencia": "Estratégia A documentada", "status": "PENDENTE", "responsavel": "Ops", "acao": "Provisionar + restore T0", "momento": "T1"},
+    {"requisito": "Android versionCode", "evidencia": "Play página pública", "status": "PENDENTE", "responsavel": "Mobile", "acao": "Play Console", "momento": "T-3"},
+    {"requisito": "iOS 1.0.2 publicada", "evidencia": "iTunes lookup bundle com.r2p.after.afterApp", "status": "APROVADO", "responsavel": "Mobile", "acao": "Nenhuma", "momento": "-"},
+    {"requisito": "Build reproduzível 0b18e67", "evidencia": "etapa23-verify-build.js", "status": "APROVADO", "responsavel": "Eng", "acao": "CI build na janela", "momento": "T2"},
+    {"requisito": "Rollback schema 23", "evidencia": "Etapa 20 rollback sim NÃO APROVADO", "status": "BLOQUEADOR", "responsavel": "-", "acao": "Usar recuperação schema 35 only", "momento": "Runbook"},
+    {"requisito": "Resend/FCM definitivo", "evidencia": "after-app set; v2 FCM missing", "status": "PENDENTE", "responsavel": "Ops", "acao": "Replicar prod no definitivo", "momento": "T2"},
+    {"requisito": "DNS api.app-after.com.br", "evidencia": "Aponta prod atual", "status": "PENDENTE", "responsavel": "Ops", "acao": "Switch após smoke T3", "momento": "T4"}
+  ]
+}

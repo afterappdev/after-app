@@ -175,6 +175,7 @@ model User {
   sessionVersion            Int                      @default(0)
   adminFinanceEntriesCreated AdminFinanceEntry[]
   adminCreditGrantsIssued    AdminCreditGrant[]   @relation("AdminCreditGrantAdmin")
+  bannersCreatedAsAdmin      Banner[]             @relation("BannerCreatedByAdmin")
   eventoChecks               EventoUserCheck[]
   /// True for the internal holder of standard (unclaimed) venue profiles.
   systemAccount              Boolean                  @default(false)
@@ -742,6 +743,10 @@ model Banner {
   creditsCost    Int
   vipCreditsCost Int             @default(0)
   status        BannerStatus     @default(ACTIVE)
+  /// VENUE debita a carteira. COURTESY é publicação do admin sem débito.
+  creditMode    BannerCreditMode @default(VENUE)
+  createdByAdminId String?
+  createdByAdmin   User?            @relation("BannerCreatedByAdmin", fields: [createdByAdminId], references: [id], onDelete: SetNull)
   /// Null on every publication created before an explicit kind existed.
   contentKind   BannerContentKind?
   createdAt     DateTime         @default(now())
@@ -753,6 +758,12 @@ model Banner {
 
   @@unique([id, venueId])
   @@index([venueId, createdAt])
+  @@index([createdByAdminId])
+}
+
+enum BannerCreditMode {
+  VENUE
+  COURTESY
 }
 
 enum BannerPublicationIdempotencyStatus {

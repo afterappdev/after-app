@@ -62,6 +62,8 @@ class _CreditGrantsHistoryScreenState extends State<CreditGrantsHistoryScreen> {
     return AdminScrollPage(
       title: 'Histórico de concessões',
       subtitle: 'Somente concessões administrativas (sem vendas)',
+      leading: const AdminSubpageBackButton(),
+      disableHeaderTextSelection: true,
       onRefresh: () => _load(page: _page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,10 +104,34 @@ class _CreditGrantsHistoryScreenState extends State<CreditGrantsHistoryScreen> {
             ),
           if (data != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Text(
-                'Totais filtrados — comum: ${numFmt.format(data.totalCommonCredits)} · VIP: ${numFmt.format(data.totalVipCredits)}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: SelectionContainer.disabled(
+                child: Row(
+                  children: [
+                    Text(
+                      'Totais filtrados',
+                      style: const TextStyle(
+                        fontFamily: AdminTheme.fontFamily,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AdminTheme.textSecondary,
+                        decoration: TextDecoration.none,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    _TotalsPill(
+                      label: 'Comum',
+                      value: numFmt.format(data.totalCommonCredits),
+                      color: AdminTheme.orange,
+                    ),
+                    const SizedBox(width: 8),
+                    _TotalsPill(
+                      label: 'VIP',
+                      value: numFmt.format(data.totalVipCredits),
+                      color: AdminTheme.purple,
+                    ),
+                  ],
+                ),
               ),
             ),
           if (data != null)
@@ -170,6 +196,40 @@ class _GrantTile extends StatelessWidget {
               style: const TextStyle(fontSize: 12, color: AdminTheme.textSecondary),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TotalsPill extends StatelessWidget {
+  const _TotalsPill({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Text(
+        '$label: $value',
+        style: TextStyle(
+          fontFamily: AdminTheme.fontFamily,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: color,
+          decoration: TextDecoration.none,
         ),
       ),
     );

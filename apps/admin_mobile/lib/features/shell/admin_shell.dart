@@ -16,6 +16,7 @@ import '../reports/report_detail_screen.dart';
 import '../reports/reports_screen.dart';
 import '../sales/sale_detail_screen.dart';
 import '../sales/sales_screen.dart';
+import '../evento/evento_screen.dart';
 import '../finance/finance_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -129,6 +130,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
       AdminSection.reports => ReportDetailScreen(id: id),
       AdminSection.dashboard => null,
       AdminSection.finance => null,
+      AdminSection.evento => null,
     };
   }
 
@@ -144,6 +146,7 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
           CouponsScreen(),
           ReportsScreen(),
           FinanceScreen(),
+          EventoScreen(),
         ],
       ),
     );
@@ -212,6 +215,11 @@ class _AdminShellState extends State<AdminShell> with WidgetsBindingObserver {
               icon: Icon(Icons.account_balance_outlined),
               selectedIcon: Icon(Icons.account_balance),
               label: 'Finanças',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.event_outlined),
+              selectedIcon: Icon(Icons.event),
+              label: 'Eventos',
             ),
           ],
         ),

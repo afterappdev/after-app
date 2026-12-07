@@ -145,6 +145,42 @@ describe('AdminAccountsService.list', () => {
   });
 });
 
+describe('AdminAccountsService.getById', () => {
+  it('devolve a faixa etária e a foto do usuário', async () => {
+    const createdAt = new Date('2026-12-02T22:17:00.000Z');
+    const findUnique = jest.fn().mockResolvedValue({
+      id: 'u1',
+      name: 'Stéfani Ruiz',
+      email: 'stefanilopesruiz@gmail.com',
+      role: Role.USER,
+      state: 'SP',
+      city: 'São José do Rio Preto',
+      avatarUrl: 'https://cdn.example/stefani.jpg',
+      ageBand: 'AGE_19_35',
+      createdAt,
+      updatedAt: createdAt,
+      ownedVenues: [],
+    });
+    const service = new AdminAccountsService(
+      { user: { findUnique } } as never,
+      {} as never,
+    );
+
+    const result = await service.getById('u1');
+
+    expect(result.ageBand).toBe('AGE_19_35');
+    expect(result.avatarUrl).toBe('https://cdn.example/stefani.jpg');
+    expect(findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          ageBand: true,
+          avatarUrl: true,
+        }),
+      }),
+    );
+  });
+});
+
 describe('AdminAccountsService.remove', () => {
   const prisma = {
     user: { findUnique: jest.fn() },

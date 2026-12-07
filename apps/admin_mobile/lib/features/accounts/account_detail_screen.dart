@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/api_config.dart';
 import '../../core/formatters/admin_formatters.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/admin_theme.dart';
 import '../../core/widgets/status_body.dart';
 import '../../data/admin_account.dart';
 import '../../data/admin_api.dart';
+import 'admin_publication_screen.dart';
 
 class AccountDetailScreen extends StatefulWidget {
   const AccountDetailScreen({super.key, required this.id});
@@ -185,6 +187,13 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(
+                child: _AccountAvatar(
+                  name: account.name,
+                  imageUrl: account.avatarUrl,
+                ),
+              ),
+              const SizedBox(height: 16),
               _row('Nome', account.name),
               _row('E-mail', account.email),
               _row('Tipo', roleLabel(account.role)),
@@ -203,6 +212,13 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
             busy: _venueActionId == venues[i].id,
             onHide: () => _setVenuePublicListing(venues[i], list: false),
             onPublish: () => _setVenuePublicListing(venues[i], list: true),
+            onCreatePublication: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AdminPublicationScreen(venue: venues[i]),
+                ),
+              );
+            },
           ),
         ],
         if (account.role != 'ADMIN') ...[
@@ -226,6 +242,59 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
 
   Widget _row(String label, String value) {
     return _detailRow(label, value);
+  }
+}
+
+class _AccountAvatar extends StatelessWidget {
+  const _AccountAvatar({required this.name, required this.imageUrl});
+
+  final String name;
+  final String? imageUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 128.0;
+    final resolved = ApiConfig.resolveMediaUrl(imageUrl) ?? '';
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AdminTheme.orange.withValues(alpha: 0.12),
+        border: Border.all(color: Colors.white, width: 4),
+        boxShadow: AdminTheme.cardShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: resolved.isNotEmpty
+          ? Image.network(
+              resolved,
+              key: const Key('admin-account-avatar'),
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _fallback(name),
+            )
+          : _fallback(name),
+    );
+  }
+
+  Widget _fallback(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    final initials = parts.isEmpty || parts.first.isEmpty
+        ? '?'
+        : parts.length == 1
+            ? parts.first[0].toUpperCase()
+            : '${parts.first[0].toUpperCase()}${parts[1][0].toUpperCase()}';
+    return Center(
+      child: Text(
+        initials,
+        style: const TextStyle(
+          fontSize: 40,
+          fontWeight: FontWeight.w800,
+          color: AdminTheme.orange,
+        ),
+      ),
+    );
   }
 }
 
@@ -260,6 +329,7 @@ class _VenueListingCard extends StatelessWidget {
     required this.busy,
     required this.onHide,
     required this.onPublish,
+    required this.onCreatePublication,
   });
 
   final AdminVenueSummary venue;
@@ -267,6 +337,7 @@ class _VenueListingCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onHide;
   final VoidCallback onPublish;
+  final VoidCallback onCreatePublication;
 
   @override
   Widget build(BuildContext context) {
@@ -331,6 +402,11 @@ class _VenueListingCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 16),
+          FilledButton(
+            onPressed: onCreatePublication,
+            child: const Text('Criar publicação'),
+          ),
+          const SizedBox(height: 8),
           if (listed || venue.publicacaoAutorizada)
             OutlinedButton(
               onPressed: busy ? null : onHide,

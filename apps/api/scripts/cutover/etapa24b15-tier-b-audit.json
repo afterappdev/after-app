@@ -1,0 +1,162 @@
+{
+  "note": "keys and presence only — no secret values",
+  "generated_at": "2026-10-23T16:11:31.528Z",
+  "prod_audit": {
+    "core": {
+      "DATABASE_URL": "set",
+      "JWT_SECRET": "set",
+      "NODE_ENV": "set",
+      "WELCOME_CREDIT_HMAC_SECRET": "missing"
+    },
+    "google_oauth": {
+      "GOOGLE_CLIENT_ID": "set",
+      "GOOGLE_CLIENT_SECRET": "set",
+      "GOOGLE_REDIRECT_URI": "set",
+      "OAUTH_REDIRECT_ORIGINS": "set",
+      "PUBLIC_API_URL": "set",
+      "GOOGLE_CLIENT_IDS": "set"
+    },
+    "apple_signin": {
+      "APPLE_SERVICE_ID": "set",
+      "APPLE_TEAM_ID": "set",
+      "APPLE_KEY_ID": "set",
+      "APPLE_PRIVATE_KEY": "set",
+      "APPLE_TOKEN_ENCRYPTION_KEY": "set",
+      "APPLE_REDIRECT_URI": "set"
+    },
+    "store_billing": {
+      "GOOGLE_PLAY_PACKAGE_NAME": "set",
+      "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON": "set",
+      "APPLE_BUNDLE_ID": "set",
+      "APPLE_SHARED_SECRET": "set",
+      "APPLE_APP_APPLE_ID": "set"
+    },
+    "mercado_pago": {
+      "MERCADO_PAGO_ACCESS_TOKEN": "set",
+      "MERCADO_PAGO_PUBLIC_KEY": "set",
+      "MERCADO_PAGO_SANDBOX": "set",
+      "MERCADO_PAGO_WEBHOOK_SECRET": "set"
+    },
+    "email": {
+      "RESEND_API_KEY": "set",
+      "RESEND_FROM": "set"
+    },
+    "smtp_legacy": {
+      "SMTP_HOST": "set",
+      "SMTP_USER": "set",
+      "SMTP_PASSWORD": "set",
+      "SMTP_PORT": "set",
+      "SMTP_FROM": "set"
+    },
+    "fcm": {
+      "FIREBASE_SERVICE_ACCOUNT_JSON": "set"
+    },
+    "r2": {
+      "R2_ACCOUNT_ID": "set",
+      "R2_ACCESS_KEY_ID": "set",
+      "R2_SECRET_ACCESS_KEY": "set",
+      "R2_BUCKET": "set",
+      "R2_PUBLIC_URL": "set"
+    },
+    "promo": {
+      "PROMO_PUSH_ENABLED": "missing",
+      "PROMO_PUSH_ALLOWLIST_USER_IDS": "missing"
+    },
+    "card_reconcile": {
+      "CARD_REFUND_RECONCILE_ENABLED": "missing"
+    },
+    "public": {
+      "PUBLIC_APP_URL": "set"
+    },
+    "admin_seed": {
+      "ADMIN_EMAIL": "set",
+      "ADMIN_PASSWORD": "set"
+    }
+  },
+  "def_audit": {
+    "core": {
+      "DATABASE_URL": "set",
+      "JWT_SECRET": "set",
+      "NODE_ENV": "set",
+      "WELCOME_CREDIT_HMAC_SECRET": "set"
+    },
+    "google_oauth": {
+      "GOOGLE_CLIENT_ID": "set",
+      "GOOGLE_CLIENT_SECRET": "set",
+      "GOOGLE_REDIRECT_URI": "set",
+      "OAUTH_REDIRECT_ORIGINS": "set",
+      "PUBLIC_API_URL": "set",
+      "GOOGLE_CLIENT_IDS": "set"
+    },
+    "apple_signin": {
+      "APPLE_SERVICE_ID": "set",
+      "APPLE_TEAM_ID": "set",
+      "APPLE_KEY_ID": "set",
+      "APPLE_PRIVATE_KEY": "set",
+      "APPLE_TOKEN_ENCRYPTION_KEY": "set",
+      "APPLE_REDIRECT_URI": "set"
+    },
+    "store_billing": {
+      "GOOGLE_PLAY_PACKAGE_NAME": "set",
+      "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON": "set",
+      "APPLE_BUNDLE_ID": "set",
+      "APPLE_SHARED_SECRET": "set",
+      "APPLE_APP_APPLE_ID": "set"
+    },
+    "mercado_pago": {
+      "MERCADO_PAGO_ACCESS_TOKEN": "set",
+      "MERCADO_PAGO_PUBLIC_KEY": "set",
+      "MERCADO_PAGO_SANDBOX": "set",
+      "MERCADO_PAGO_WEBHOOK_SECRET": "set"
+    },
+    "email": {
+      "RESEND_API_KEY": "set",
+      "RESEND_FROM": "set"
+    },
+    "smtp_legacy": {
+      "SMTP_HOST": "missing",
+      "SMTP_USER": "missing",
+      "SMTP_PASSWORD": "missing",
+      "SMTP_PORT": "missing",
+      "SMTP_FROM": "missing"
+    },
+    "fcm": {
+      "FIREBASE_SERVICE_ACCOUNT_JSON": "set"
+    },
+    "r2": {
+      "R2_ACCOUNT_ID": "set",
+      "R2_ACCESS_KEY_ID": "set",
+      "R2_SECRET_ACCESS_KEY": "set",
+      "R2_BUCKET": "set",
+      "R2_PUBLIC_URL": "set"
+    },
+    "promo": {
+      "PROMO_PUSH_ENABLED": "set",
+      "PROMO_PUSH_ALLOWLIST_USER_IDS": "missing"
+    },
+    "card_reconcile": {
+      "CARD_REFUND_RECONCILE_ENABLED": "set"
+    },
+    "public": {
+      "PUBLIC_APP_URL": "set"
+    },
+    "admin_seed": {
+      "ADMIN_EMAIL": "missing",
+      "ADMIN_PASSWORD": "missing"
+    }
+  },
+  "only_on_prod": [
+    "ADMIN_EMAIL",
+    "ADMIN_PASSWORD",
+    "SMTP_FROM",
+    "SMTP_HOST",
+    "SMTP_PASSWORD",
+    "SMTP_PORT",
+    "SMTP_USER"
+  ],
+  "only_on_definitive": [
+    "CARD_REFUND_RECONCILE_ENABLED",
+    "PROMO_PUSH_ENABLED",
+    "WELCOME_CREDIT_HMAC_SECRET"
+  ]
+}
