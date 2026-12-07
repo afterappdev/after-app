@@ -36,7 +36,15 @@ function venueRow(overrides: Record<string, unknown> = {}) {
     state: 'SP',
     lat: SAVED_LAT,
     lng: SAVED_LNG,
-    hoursJson: { mon: { open: '10:00', close: '22:00' } },
+    hoursJson: {
+      sun: { open: '00:00', close: '23:59' },
+      mon: { open: '00:00', close: '23:59' },
+      tue: { open: '00:00', close: '23:59' },
+      wed: { open: '00:00', close: '23:59' },
+      thu: { open: '00:00', close: '23:59' },
+      fri: { open: '00:00', close: '23:59' },
+      sat: { open: '00:00', close: '23:59' },
+    },
     ...overrides,
   };
 }
@@ -289,5 +297,35 @@ describe('HomeService geolocation', () => {
     const result = await service.venues('São Paulo');
 
     expect(result.map((item) => item.id)).toEqual(['venue-bar']);
+  });
+
+  it('venues de locais próximos devolve só os abertos', async () => {
+    const noonMonday = new Date('2026-12-07T15:00:00.000Z');
+    prisma.venue.findMany.mockResolvedValue([
+      venueRow({
+        id: 'open',
+        hoursJson: { mon: { open: '10:00', close: '22:00' } },
+      }),
+      venueRow({
+        id: 'closed',
+        name: 'Fechado',
+        hoursJson: { mon: { closed: true } },
+      }),
+      venueRow({
+        id: 'unknown',
+        name: 'Sem horário',
+        hoursJson: null,
+      }),
+    ]);
+
+    const result = await service.venues(
+      'São Paulo',
+      undefined,
+      undefined,
+      null,
+      noonMonday,
+    );
+
+    expect(result.map((item) => item.id)).toEqual(['open']);
   });
 });

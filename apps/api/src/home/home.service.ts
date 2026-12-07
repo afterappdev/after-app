@@ -164,6 +164,7 @@ export class HomeService {
     lat?: string,
     lng?: string,
     user?: AuthUser | null,
+    now: Date = new Date(),
   ) {
     const userLat = parseCoord(lat);
     const userLng = parseCoord(lng);
@@ -223,12 +224,12 @@ export class HomeService {
           ...withReviewStats(v, stats),
           lat: mapPoint?.lat ?? v.lat,
           lng: mapPoint?.lng ?? v.lng,
-          isOpen: computeIsOpen(v.hoursJson),
+          isOpen: computeIsOpen(v.hoursJson, now),
           distanceKm,
         };
       }),
     );
 
-    return sortOpenThenDistance(rows);
+    return sortOpenThenDistance(rows).filter((row) => row.isOpen === true);
   }
 }

@@ -58,6 +58,10 @@ class _HomeScreenState extends State<HomeScreen> {
   String _selectedUf = '';
   List<dynamic> _promotions = [];
   List<dynamic> _venues = [];
+  static const _nearbyPageSize = 10;
+  int _visibleVenueCount = _nearbyPageSize;
+  double? _nearbyLoadExtent;
+  late final ScrollController _homeScroll;
   List<Map<String, dynamic>> _cityResults = [];
   List<Map<String, dynamic>> _recentCities = [];
   int _citySearchGen = 0;
@@ -88,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _locator = widget.locator ?? const GeolocatorDeviceLocator();
     _originCache = widget.originCache ?? OriginCache();
+    _homeScroll = ScrollController()..addListener(_revealMoreVenues);
     final user = context.read<AuthController>().user;
     _selectedCity = user?.city ?? '';
     _selectedUf = user?.state ?? '';
@@ -121,6 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _cityFocus.dispose();
     _venueQuery.dispose();
     _venueFocus.dispose();
+    _homeScroll.dispose();
     super.dispose();
   }
 
@@ -163,8 +169,34 @@ class _HomeScreenState extends State<HomeScreen> {
     final prepared = _sortOpenThenDistance(items);
     _stampGpsDistances(prepared, nestedVenue: nestedVenue);
     final sorted = _sortOpenThenDistance(prepared);
-    if (!nestedVenue) return sorted;
+    if (!nestedVenue) return _openVenuesOnly(sorted);
     return orderHomePromotions(sorted, selectedDay: _selectedDay);
+  }
+
+  List<dynamic> _openVenuesOnly(List<dynamic> items) {
+    return [
+      for (final item in items)
+        if (item is Map && item['isOpen'] == true) item,
+    ];
+  }
+
+  void _replaceVenues(List<dynamic> items) {
+    _venues = items;
+    _visibleVenueCount = _nearbyPageSize;
+    _nearbyLoadExtent = null;
+  }
+
+  void _revealMoreVenues() {
+    if (!_homeScroll.hasClients) return;
+    if (_visibleVenueCount >= _venues.length) return;
+    final position = _homeScroll.position;
+    if (position.maxScrollExtent - position.pixels > 480) return;
+    if (_nearbyLoadExtent == position.maxScrollExtent) return;
+    _nearbyLoadExtent = position.maxScrollExtent;
+    setState(() {
+      final next = _visibleVenueCount + _nearbyPageSize;
+      _visibleVenueCount = next > _venues.length ? _venues.length : next;
+    });
   }
 
   void _startBackgroundGps() {
@@ -224,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!_loading) {
         setState(() {
           _promotions = _prepareFeedItems(_promotions, nestedVenue: true);
-          _venues = _prepareFeedItems(_venues);
+          _replaceVenues(_prepareFeedItems(_venues));
         });
       }
       return;
@@ -290,9 +322,9 @@ class _HomeScreenState extends State<HomeScreen> {
           _promotions = [];
         }
         if (venueResult.data != null) {
-          _venues = _prepareFeedItems(_asList(venueResult.data));
+          _replaceVenues(_prepareFeedItems(_asList(venueResult.data)));
         } else if (!silent) {
-          _venues = [];
+          _replaceVenues([]);
         }
         _error = null;
         _loading = false;
@@ -746,6 +778,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: _accent,
                         onRefresh: _load,
                         child: CustomScrollView(
+                          controller: _homeScroll,
                           slivers: [
                             SliverToBoxAdapter(
                               child: Padding(
@@ -873,7 +906,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                               _VenueCards(
-                                items: _venues,
+                                items: _venues
+                                    .take(_visibleVenueCount)
+                                    .toList(growable: false),
                                 onOpenVenue: _openVenueById,
                               ),
                             ],
@@ -1386,7 +1421,7 @@ class _VenueCards extends StatelessWidget {
         hasScrollBody: false,
         child: Center(
           child: Text(
-            'Nenhum local cadastrado nesta cidade.',
+            'Nenhum local aberto nesta cidade.',
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               color: Color(0xFF8B8B96),

@@ -770,7 +770,7 @@ void main() {
               id: 'venue-1',
               description: 'Gente bonita e música boa',
               category: 'Baladas e Boates',
-              isOpen: false,
+              isOpen: true,
               distanceKm: 1.5,
             ),
           ]);
@@ -978,13 +978,53 @@ void main() {
     expect(find.text('Sua localização atual'), findsNothing);
   });
 
+  testWidgets('locais próximos mostram só abertos, de 10 em 10', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = ApiClient(
+      client: MockClient((req) async {
+        if (req.url.path.endsWith('/home/promotions')) return _json([]);
+        if (req.url.path.endsWith('/home/venues')) {
+          return _json([
+            for (var i = 0; i < 12; i++)
+              _venue(
+                name: 'Local $i',
+                id: 'venue-$i',
+                isOpen: i != 3,
+                distanceKm: i.toDouble(),
+              ),
+          ]);
+        }
+        return _json([]);
+      }),
+    );
+
+    await _pumpHome(tester, api: api, locator: FakeDeviceLocator());
+    await tester.pump();
+
+    expect(find.text('Local 0'), findsOneWidget);
+    expect(find.text('Local 3'), findsNothing);
+    expect(find.text('Local 11'), findsNothing);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -4000));
+    await tester.pump();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -4000));
+    await tester.pump();
+
+    expect(find.text('Local 11'), findsOneWidget);
+    expect(find.text('Local 3'), findsNothing);
+  });
+
   testWidgets('listas vazias preservam o estado vazio', (tester) async {
     await _useTallSurface(tester);
     final api = ApiClient(client: MockClient((req) async => _json([])));
 
     await _pumpHome(tester, api: api, locator: FakeDeviceLocator());
     await tester.pump();
-    expect(find.text('Nenhum local cadastrado nesta cidade.'), findsOneWidget);
+    expect(find.text('Nenhum local aberto nesta cidade.'), findsOneWidget);
     expect(find.text('Promoções / Eventos do dia'), findsNothing);
     expect(find.text('Locais próximos'), findsOneWidget);
   });
