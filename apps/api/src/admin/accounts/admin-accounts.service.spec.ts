@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { AccountLifecycleStatus, Role } from '@prisma/client';
 import { UsersService } from '../../users/users.service';
 import { AdminAccountsService } from './admin-accounts.service';
 
@@ -178,6 +178,111 @@ describe('AdminAccountsService.getById', () => {
         }),
       }),
     );
+  });
+});
+
+describe('AdminAccountsService.convertVenueToUser', () => {
+  const createdAt = new Date('2026-12-02T22:17:00.000Z');
+
+  function venueAccount(counts: Record<string, number> = {}) {
+    return {
+      id: 'u-venue',
+      role: Role.VENUE,
+      systemAccount: false,
+      accountStatus: AccountLifecycleStatus.ACTIVE,
+      ownedVenues: [
+        {
+          id: 'v1',
+          _count: {
+            purchases: 0,
+            banners: 0,
+            reviews: 0,
+            adminCreditGrants: 0,
+            creditObligations: 0,
+            creditLedgerEntries: 0,
+            couponRedemptions: 0,
+            vipCreditEntries: 0,
+            venueClaims: 0,
+            ...counts,
+          },
+        },
+      ],
+    };
+  }
+
+  function serviceWith(findUnique: jest.Mock, update = jest.fn(), deleteMany = jest.fn()) {
+    const tx = { user: { update }, venue: { deleteMany } };
+    const prisma = {
+      user: { findUnique },
+      venue: { deleteMany },
+      $transaction: jest.fn(async (run: (client: typeof tx) => Promise<void>) => run(tx)),
+    };
+    return {
+      service: new AdminAccountsService(prisma as never, {} as never),
+      prisma,
+      update,
+      deleteMany,
+    };
+  }
+
+  it('converte estabelecimento sem movimentação em usuário comum e apaga o local', async () => {
+    const findUnique = jest.fn(async (args: { select?: { ownedVenues?: { select?: { _count?: unknown } } } }) => {
+      if (args.select?.ownedVenues?.select?._count) return venueAccount();
+      return {
+        id: 'u-venue',
+        name: 'Ana',
+        email: 'ana@after.local',
+        role: Role.USER,
+        state: 'SP',
+        city: 'Campinas',
+        avatarUrl: null,
+        ageBand: null,
+        createdAt,
+        updatedAt: createdAt,
+        ownedVenues: [],
+      };
+    });
+    const { service, update, deleteMany } = serviceWith(findUnique);
+
+    const result = await service.convertVenueToUser('u-venue');
+
+    expect(result.role).toBe(Role.USER);
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'u-venue' },
+      data: {
+        role: Role.USER,
+        activeVenueId: null,
+        sessionInvalidatedAt: expect.any(Date),
+        sessionVersion: { increment: 1 },
+      },
+    });
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['v1'] }, ownerUserId: 'u-venue' },
+    });
+  });
+
+  it('recusa conta que já comprou crédito', async () => {
+    const findUnique = jest.fn().mockResolvedValue(venueAccount({ purchases: 1 }));
+    const { service, prisma } = serviceWith(findUnique);
+
+    await expect(service.convertVenueToUser('u-venue')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('recusa conta que já é usuário comum', async () => {
+    const findUnique = jest.fn().mockResolvedValue({
+      ...venueAccount(),
+      role: Role.USER,
+      ownedVenues: [],
+    });
+    const { service, prisma } = serviceWith(findUnique);
+
+    await expect(service.convertVenueToUser('u-user')).rejects.toMatchObject({
+      message: 'Só uma conta de estabelecimento pode virar usuário comum.',
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
 

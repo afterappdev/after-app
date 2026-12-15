@@ -24,6 +24,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
   String? error;
   bool loading = true;
   bool deleting = false;
+  bool converting = false;
   String? _venueActionId;
 
   @override
@@ -50,6 +51,51 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
         error = e.toString();
         loading = false;
       });
+    }
+  }
+
+  Future<void> _confirmConvert(AdminAccountDetail account) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Converter em usuário comum?'),
+        content: const Text(
+          'A conta deixa de ser estabelecimento. O local criado nesse cadastro sai do aplicativo e a pessoa precisa entrar de novo. Compras, publicações ou avaliações impedem a conversão.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('admin-convert-cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('admin-convert-confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Converter'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => converting = true);
+    try {
+      await context.read<AdminApi>().convertAccountToUser(account.id);
+      if (!mounted) return;
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Conta convertida em usuário comum.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final message = e is ApiException
+          ? e.message
+          : 'Não foi possível converter a conta.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      if (mounted) setState(() => converting = false);
     }
   }
 
@@ -221,8 +267,20 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
             },
           ),
         ],
-        if (account.role != 'ADMIN') ...[
+        if (account.role == 'VENUE') ...[
           const SizedBox(height: 24),
+          OutlinedButton(
+            key: const Key('admin-convert-to-user'),
+            onPressed: converting || deleting
+                ? null
+                : () => _confirmConvert(account),
+            child: Text(
+              converting ? 'Convertendo...' : 'Converter em usuário comum',
+            ),
+          ),
+        ],
+        if (account.role != 'ADMIN') ...[
+          const SizedBox(height: 12),
           FilledButton(
             key: const Key('admin-delete-account'),
             style: FilledButton.styleFrom(
@@ -232,7 +290,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                 alpha: 0.5,
               ),
             ),
-            onPressed: deleting ? null : () => _confirmDelete(account),
+            onPressed: deleting || converting ? null : () => _confirmDelete(account),
             child: Text(deleting ? 'Excluindo...' : 'Excluir conta'),
           ),
         ],

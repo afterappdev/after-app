@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Param, Query } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { AdminOnly } from '../guards/admin-only.decorator';
 import { AdminAccountsQueryDto } from './admin-accounts.query';
 import { AdminAccountsStatsQueryDto } from './admin-accounts.stats.query';
@@ -28,6 +28,12 @@ export class AdminAccountsController {
   @Get(':id')
   getById(@Param('id') id: string) {
     return this.accounts.getById(id);
+  }
+
+  @Post(':id/convert-to-user')
+  @HttpCode(200)
+  convertToUser(@Param('id') id: string) {
+    return this.accounts.convertVenueToUser(id);
   }
 
   @Delete(':id')

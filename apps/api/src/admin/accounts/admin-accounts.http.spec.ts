@@ -24,6 +24,7 @@ describe('Admin accounts HTTP', () => {
     list: jest.fn(),
     getById: jest.fn(),
     remove: jest.fn(),
+    convertVenueToUser: jest.fn(),
     stats: jest.fn(),
     cities: jest.fn(),
   };
@@ -74,6 +75,7 @@ describe('Admin accounts HTTP', () => {
     accounts.list.mockReset();
     accounts.getById.mockReset();
     accounts.remove.mockReset();
+    accounts.convertVenueToUser.mockReset();
     accounts.stats.mockReset();
     accounts.cities.mockReset();
     accounts.remove.mockResolvedValue({ success: true });
@@ -118,6 +120,24 @@ describe('Admin accounts HTTP', () => {
       .set('Authorization', `Bearer ${token(Role.ADMIN)}`)
       .expect(200);
     expect(accounts.stats).toHaveBeenCalled();
+  });
+
+  it('POST /admin/accounts/:id/convert-to-user com ADMIN converte', async () => {
+    accounts.convertVenueToUser.mockResolvedValue({ id: 'u-venue', role: 'USER' });
+    const res = await request(app.getHttpServer())
+      .post('/admin/accounts/u-venue/convert-to-user')
+      .set('Authorization', `Bearer ${token(Role.ADMIN)}`)
+      .expect(200);
+    expect(res.body).toEqual({ id: 'u-venue', role: 'USER' });
+    expect(accounts.convertVenueToUser).toHaveBeenCalledWith('u-venue');
+  });
+
+  it('POST /admin/accounts/:id/convert-to-user com USER → 403', async () => {
+    await request(app.getHttpServer())
+      .post('/admin/accounts/u-venue/convert-to-user')
+      .set('Authorization', `Bearer ${token(Role.USER)}`)
+      .expect(403);
+    expect(accounts.convertVenueToUser).not.toHaveBeenCalled();
   });
 
   it('DELETE /admin/accounts/:id sem autenticação → 401', async () => {

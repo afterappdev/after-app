@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, Role } from '@prisma/client';
+import { AccountLifecycleStatus, Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminPurgeStrategy, UsersService } from '../../users/users.service';
 import {
@@ -283,6 +283,80 @@ export class AdminAccountsService {
       venuesByCategory,
       cityScope,
     };
+  }
+
+  async convertVenueToUser(id: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        role: true,
+        systemAccount: true,
+        accountStatus: true,
+        ownedVenues: {
+          select: {
+            id: true,
+            _count: {
+              select: {
+                purchases: true,
+                banners: true,
+                reviews: true,
+                adminCreditGrants: true,
+                creditObligations: true,
+                creditLedgerEntries: true,
+                couponRedemptions: true,
+                vipCreditEntries: true,
+                venueClaims: true,
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!user || user.role === Role.ADMIN) {
+      throw new NotFoundException('Conta não encontrada');
+    }
+    if (user.systemAccount) {
+      throw new BadRequestException('Conta interna não pode ser convertida.');
+    }
+    if (user.role !== Role.VENUE) {
+      throw new BadRequestException(
+        'Só uma conta de estabelecimento pode virar usuário comum.',
+      );
+    }
+    if (user.accountStatus !== AccountLifecycleStatus.ACTIVE) {
+      throw new BadRequestException(
+        'Conta em exclusão não pode ser convertida.',
+      );
+    }
+    const busy = user.ownedVenues.some((venue) =>
+      Object.values(venue._count).some((count) => count > 0),
+    );
+    if (busy) {
+      throw new BadRequestException(
+        'Esta conta já operou como estabelecimento. A conversão fica só para o cadastro feito por engano, ainda sem compras, publicações, avaliações ou créditos movimentados.',
+      );
+    }
+
+    const venueIds = user.ownedVenues.map((venue) => venue.id);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          role: Role.USER,
+          activeVenueId: null,
+          sessionInvalidatedAt: new Date(),
+          sessionVersion: { increment: 1 },
+        },
+      });
+      if (venueIds.length > 0) {
+        await tx.venue.deleteMany({
+          where: { id: { in: venueIds }, ownerUserId: user.id },
+        });
+      }
+    });
+
+    return this.getById(id);
   }
 
   async remove(id: string, strategy: AdminPurgeStrategy = 'hard') {

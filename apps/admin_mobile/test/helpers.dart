@@ -118,6 +118,12 @@ class FakeAdminApi implements AdminApi {
   }
 
   @override
+  @override
+  Future<AdminAccountDetail> convertAccountToUser(String id) async {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<void> deleteAccount(String id) async {
     if (deleteAccountError != null) {
       throw ApiException(deleteAccountError!);

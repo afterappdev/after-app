@@ -174,6 +174,10 @@ class _IdleApi implements AdminApi {
   Future<void> deleteAccount(String id) => throw UnimplementedError();
 
   @override
+  Future<AdminAccountDetail> convertAccountToUser(String id) =>
+      throw UnimplementedError();
+
+  @override
   Future<AdminVenueProfile> venueProfile(String venueId) =>
       throw UnimplementedError();
 

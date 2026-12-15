@@ -61,6 +61,8 @@ abstract class AdminApi {
 
   Future<void> deleteAccount(String id);
 
+  Future<AdminAccountDetail> convertAccountToUser(String id);
+
   Future<Paginated<AdminSale>> sales({
     int page = 1,
     int limit = 20,
@@ -371,6 +373,12 @@ class HttpAdminApi implements AdminApi {
   @override
   Future<void> deleteAccount(String id) async {
     await client.delete('/admin/accounts/$id');
+  }
+
+  @override
+  Future<AdminAccountDetail> convertAccountToUser(String id) async {
+    final data = await client.post('/admin/accounts/$id/convert-to-user');
+    return AdminAccountDetail.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
   @override
