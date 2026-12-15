@@ -282,12 +282,9 @@ class AccountsDistributionCards extends StatelessWidget {
       );
     }
 
-    final buckets = (scope?.venuesByCategory ?? stats!.venuesByCategory)
-        .take(6)
-        .toList();
-    final total = selectedCity != null && scope != null
-        ? scope.venues
-        : stats!.totals.venues;
+    final categories = scope?.venuesByCategory ?? stats!.venuesByCategory;
+    final buckets = categories.take(6).toList();
+    final total = categories.fold<int>(0, (sum, bucket) => sum + bucket.count);
     final title = cityLabel != null
         ? 'Estabelecimentos por categoria – $cityLabel'
         : 'Estabelecimentos por categoria';
